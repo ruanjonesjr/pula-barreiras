@@ -1,0 +1,73 @@
+name: Build Eden Nightly Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/eden-android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eden-android-build
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Build Eden Nightly Standard ARM64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Eden source and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install exact Android build dependencies
+        shell: bash
+        run: |
+          set -euxo pipefail
+          yes | sdkmanager --licenses
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;30.0.16248370" \
+            "cmake;3.31.6"
+          sdkmanager --list_installed
+
+      - name: Build Eden Nightly Standard APK
+        env:
+          CCACHE: 'false'
+        run: |
+          set -euxo pipefail
+          chmod +x .ci/android/build.sh
+          .ci/android/build.sh --release --nightly --target standard --build-type Release
+
+      - name: Verify APK output
+        shell: bash
+        run: |
+          set -euxo pipefail
+          find artifacts -maxdepth 1 -type f -name '*.apk' -print
+          test -n "$(find artifacts -maxdepth 1 -type f -name '*.apk' -print -quit)"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eden-Nightly-e6bedeeef9-Android-ARM64-Standard
+          path: artifacts/*.apk
+          if-no-files-found: error
+          retention-days: 14
