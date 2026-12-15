@@ -120,6 +120,20 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         applyThermalMitigation(powerManager.currentThermalStatus)
     }
 
+    fun refreshThermalMitigation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val powerManager = thermalPowerManager ?: return
+        if (NativeLibrary.isRunning()) {
+            applyThermalMitigation(powerManager.currentThermalStatus)
+        } else {
+            mainHandler.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    applyThermalMitigation(powerManager.currentThermalStatus)
+                }
+            }, 1200L)
+        }
+    }
+
     private fun applyThermalMitigation(status: Int) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !NativeLibrary.isRunning()) return
 
