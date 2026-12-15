@@ -63,8 +63,15 @@ using VideoCommon::GenericEnvironment;
 using VideoCommon::GraphicsEnvironment;
 
 constexpr u32 CACHE_VERSION = 19;
+#ifdef __ANDROID__
+// Mobile drivers benefit from fewer background cache serializations while a game
+// is running. Keep the desktop policy unchanged.
+constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 256;
+constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 60;
+#else
 constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 128;
 constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 30;
+#endif
 constexpr std::array<char, 8> VULKAN_CACHE_MAGIC_NUMBER{'y', 'u', 'z', 'u', 'v', 'k', 'c', 'h'};
 
 template <typename Container>
