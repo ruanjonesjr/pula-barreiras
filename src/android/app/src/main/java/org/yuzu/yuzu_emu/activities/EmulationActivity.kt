@@ -106,7 +106,6 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     // Eden only lowers its own rendering workload when the OS reports sustained heat.
     private var thermalPowerManager: PowerManager? = null
     private var originalThermalResolution: Int? = null
-    private var thermalMitigationActive = false
     private val thermalStatusListener =
         PowerManager.OnThermalStatusChangedListener { status ->
             applyThermalMitigation(status)
@@ -153,11 +152,6 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 NativeLibrary.applySettings()
                 Log.info("[Thermal] Reduced render scale to index $targetResolution (status=$status)")
             }
-            if (!thermalMitigationActive) {
-                window.setSustainedPerformanceMode(true)
-                thermalMitigationActive = true
-                Log.info("[Thermal] Enabled Android sustained-performance mode")
-            }
         } else {
             restoreThermalMitigation()
         }
@@ -173,11 +167,6 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 Log.info("[Thermal] Restored user's render scale")
             }
             originalThermalResolution = null
-        }
-        if (thermalMitigationActive) {
-            window.setSustainedPerformanceMode(false)
-            thermalMitigationActive = false
-            Log.info("[Thermal] Disabled Android sustained-performance mode")
         }
     }
 
@@ -338,6 +327,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         notifyPhysicalControllerState()
 
         buildPictureInPictureParams()
+        refreshThermalMitigation()
     }
 
     override fun onPause() {
