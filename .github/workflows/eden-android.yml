@@ -48,6 +48,15 @@ jobs:
             "cmake;3.31.6"
           sdkmanager --list_installed
 
+      - name: Install shader compiler required by Eden
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools
+          command -v glslangValidator
+          glslangValidator --version
+
       - name: Build Eden Nightly Standard APK
         env:
           CCACHE: 'false'
