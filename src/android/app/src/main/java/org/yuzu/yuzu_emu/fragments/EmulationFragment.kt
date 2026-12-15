@@ -2503,6 +2503,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             NativeLibrary.surfaceChanged(currentSurface)
             Log.debug("[EmulationFragment] Resuming emulation.")
             NativeLibrary.unpauseEmulation()
+            (activity as? EmulationActivity)?.refreshThermalMitigation()
             NativeLibrary.playTimeManagerStart()
             state = State.RUNNING
         }
@@ -2515,6 +2516,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 NativeLibrary.run(gamePath, programIndex, false)
             }, "NativeEmulation")
             emulationThread.start()
+            (activity as? EmulationActivity)?.refreshThermalMitigation()
         }
 
         // Surface callbacks
@@ -2583,6 +2585,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                     }, "NativeEmulation")
                     emulationThread.start()
                     state = State.RUNNING
+                    (activity as? EmulationActivity)?.refreshThermalMitigation()
                 }
 
                 State.PAUSED -> {
