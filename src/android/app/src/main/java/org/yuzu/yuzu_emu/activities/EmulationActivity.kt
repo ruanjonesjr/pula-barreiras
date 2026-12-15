@@ -858,7 +858,10 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         emulationViewModel.setIsEmulationStopping(false)
         emulationViewModel.setEmulationStopped(false)
         NativeLibrary.playTimeManagerStart()
-
+        // Apply the current Android thermal budget after native emulation is actually running.
+        // The initial Activity setup happens before the game starts, so applying it there alone
+        // can silently skip the first thermal state.
+        refreshThermalMitigation()
     }
 
     fun onEmulationStopped(status: Int) {
