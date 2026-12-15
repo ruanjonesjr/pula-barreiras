@@ -27,6 +27,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import androidx.navigation.NavOptions
 import org.yuzu.yuzu_emu.fragments.EmulationFragment
 import org.yuzu.yuzu_emu.utils.CustomSettingsHandler
@@ -101,6 +102,77 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     private var hasEmulationSession = processHasEmulationSession
     private val romSwapStopTimeoutRunnable = Runnable { onRomSwapStopTimeout() }
 
+    // Thermal-aware workload reduction. Android remains responsible for device safety;
+    // Eden only lowers its own rendering workload when the OS reports sustained heat.
+    private var thermalPowerManager: PowerManager? = null
+    private var originalThermalResolution: Int? = null
+    private var thermalMitigationActive = false
+    private val thermalStatusListener =
+        PowerManager.OnThermalStatusChangedListener { status ->
+            applyThermalMitigation(status)
+        }
+
+    private fun startThermalMonitoring() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val powerManager = getSystemService(PowerManager::class.java) ?: return
+        thermalPowerManager = powerManager
+        powerManager.addThermalStatusListener(thermalStatusListener)
+        applyThermalMitigation(powerManager.currentThermalStatus)
+    }
+
+    private fun applyThermalMitigation(status: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !NativeLibrary.isRunning()) return
+
+        val targetResolution = when {
+            status >= PowerManager.THERMAL_STATUS_SEVERE -> 0 // 0.25x
+            status >= PowerManager.THERMAL_STATUS_MODERATE -> 1 // 0.5x
+            else -> -1
+        }
+
+        if (targetResolution >= 0) {
+            if (originalThermalResolution == null) {
+                originalThermalResolution = IntSetting.RENDERER_RESOLUTION.getInt(false)
+            }
+            val currentResolution = IntSetting.RENDERER_RESOLUTION.getInt(false)
+            if (currentResolution > targetResolution) {
+                IntSetting.RENDERER_RESOLUTION.setInt(targetResolution)
+                NativeLibrary.applySettings()
+                Log.info("[Thermal] Reduced render scale to index $targetResolution (status=$status)")
+            }
+            if (!thermalMitigationActive) {
+                window.setSustainedPerformanceMode(true)
+                thermalMitigationActive = true
+                Log.info("[Thermal] Enabled Android sustained-performance mode")
+            }
+        } else {
+            restoreThermalMitigation()
+        }
+    }
+
+    private fun restoreThermalMitigation() {
+        originalThermalResolution?.let { original ->
+            if (IntSetting.RENDERER_RESOLUTION.getInt(false) != original) {
+                IntSetting.RENDERER_RESOLUTION.setInt(original)
+                if (NativeLibrary.isRunning()) {
+                    NativeLibrary.applySettings()
+                }
+                Log.info("[Thermal] Restored user's render scale")
+            }
+            originalThermalResolution = null
+        }
+        if (thermalMitigationActive) {
+            window.setSustainedPerformanceMode(false)
+            thermalMitigationActive = false
+            Log.info("[Thermal] Disabled Android sustained-performance mode")
+        }
+    }
+
+    private fun stopThermalMonitoring() {
+        thermalPowerManager?.removeThermalStatusListener(thermalStatusListener)
+        thermalPowerManager = null
+        restoreThermalMitigation()
+    }
+
     private fun onRomSwapStopTimeout() {
         if (!isWaitingForRomSwapStop) {
             return
@@ -156,6 +228,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
         binding = ActivityEmulationBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        startThermalMonitoring()
 
         val launchIntent = Intent(intent)
         val shouldDeferLaunchForSwap = hasEmulationSession && isSwapIntent(launchIntent)
@@ -260,6 +333,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     override fun onDestroy() {
+        stopThermalMonitoring()
         mainHandler.removeCallbacks(romSwapStopTimeoutRunnable)
         super.onDestroy()
         inputManager.unregisterInputDeviceListener(this)
