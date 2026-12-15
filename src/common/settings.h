@@ -472,7 +472,11 @@ struct Values {
                                                       true};
 
     SwitchableSetting<bool> post_shader_enabled{linkage,
+#ifdef __ANDROID__
+                                                false,
+#else
                                                 true,
+#endif
                                                 "post_shader_enabled",
                                                 Category::Renderer,
                                                 Specialization::Default,
