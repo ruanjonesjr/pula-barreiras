@@ -307,7 +307,9 @@ size_t GetTotalPipelineWorkers() {
         std::max<size_t>(static_cast<size_t>(std::thread::hardware_concurrency()), 2ULL) - 1ULL;
 #ifdef __ANDROID__
     const int configured = AndroidSettings::values.pipeline_worker_count.GetValue();
-    const int clamped = std::clamp(configured, 2, 8);
+    // Keep Android shader compilation parallel but bounded. Large worker pools can
+    // contend with emulation threads and increase sustained CPU heat on mobile SoCs.
+    const int clamped = std::clamp(configured, 2, 3);
     const size_t desired = static_cast<size_t>(clamped);
     if (desired == 0) {
         return 1ULL;
