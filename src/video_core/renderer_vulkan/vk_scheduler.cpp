@@ -269,8 +269,15 @@ bool Scheduler::UpdateDescriptorBufferChunk(u32 descriptor_chunk) {
 
 void Scheduler::WorkerThread(std::stop_token stop_token) {
     Common::SetCurrentThreadName("VulkanWorker");
+#ifdef __ANDROID__
+    // The command-recording worker is latency-sensitive, but pinning it to a
+    // performance core at Critical priority competes with the emulation thread
+    // and sustains unnecessary SoC power on mobile devices.
+    Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
+#else
     Common::SetCurrentThreadPriority(Common::ThreadPriority::Critical);
     Common::SetCurrentThreadToPerformanceCores();
+#endif
 
     const auto TryPopQueue{[this](auto& work) -> bool {
         if (work_queue.empty()) {
