@@ -136,6 +136,13 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     private fun applyThermalMitigation(status: Int) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !NativeLibrary.isRunning()) return
 
+        // Keep the reduced workload while the device is only lightly warm.
+        // Restoring at LIGHT can make the resolution oscillate around the
+        // MODERATE boundary, repeatedly rebuilding renderer resources.
+        if (status == PowerManager.THERMAL_STATUS_LIGHT && originalThermalResolution != null) {
+            return
+        }
+
         val targetResolution = when {
             status >= PowerManager.THERMAL_STATUS_SEVERE -> 0 // 0.25x
             status >= PowerManager.THERMAL_STATUS_MODERATE -> 1 // 0.5x
