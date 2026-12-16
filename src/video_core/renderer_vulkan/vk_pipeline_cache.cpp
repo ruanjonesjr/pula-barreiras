@@ -316,7 +316,7 @@ size_t GetTotalPipelineWorkers(const Device& device) {
     // Mali mobile drivers share CPU and memory bandwidth with the emulator. Keep
     // background pipeline compilation to one worker so it cannot occupy multiple
     // cores while the game is actively submitting frames.
-    if (device.IsArmMali()) {
+    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
         return 1ULL;
     }
     const int configured = AndroidSettings::values.pipeline_worker_count.GetValue();
@@ -369,7 +369,7 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
       serialization_thread(1, "VkPipelineSerialization", {},
                            Common::ThreadPlacement::Background) {
 #ifdef __ANDROID__
-    if (device.IsArmMali()) {
+    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
         LOG_INFO(Render_Vulkan,
                  "ARM Mali performance profile enabled for {} (one background pipeline worker)",
                  device.GetModelName());
