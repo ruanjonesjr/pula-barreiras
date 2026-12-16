@@ -297,6 +297,12 @@ void RasterizerVulkan::CollectAttributeHandleRuns(bool is_indexed) {
     // Only plain triangle lists are split; anything else keeps the handle of its first vertex.
     const u32 primitive_size =
         draw_state.topology == Maxwell::PrimitiveTopology::Triangles ? 3 : total;
+    // Keep run storage warm across frames. A bounded upfront reservation avoids repeated
+    // reallocations when a draw contains many alternating texture handles without allowing
+    // a malformed or unusually large draw to trigger a huge speculative allocation.
+    const size_t primitive_count =
+        (static_cast<size_t>(total) + primitive_size - 1) / primitive_size;
+    attribute_handle_runs.reserve(std::min(primitive_count, size_t{4096}));
     const GPUVAddr base_address = stream.Address() + source->offset;
 
     // Non-indexed draws access consecutive vertices. Resolve the guest-memory mapping once
