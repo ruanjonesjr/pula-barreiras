@@ -1155,8 +1155,10 @@ void RasterizerVulkan::FlushWork() {
     // scheduler accumulate work before submitting it.
     const bool mali_profile =
         device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
-    const u32 draws_to_dispatch = mali_profile ? 512 : 512;
-    const u32 check_mask = mali_profile ? 7 : 3;
+    // Batch Mali command recording in larger chunks to reduce worker wakeups.
+    // Dispatch every 64 draws, while retaining the 512-draw submission boundary.
+    const u32 draws_to_dispatch = 512;
+    const u32 check_mask = mali_profile ? 63 : 3;
 #else
     static constexpr u32 draws_to_dispatch = 4096;
     static constexpr u32 check_mask = 7;
