@@ -727,6 +727,16 @@ struct Values {
     SwitchableSetting<bool> use_asynchronous_shaders{linkage, false, "use_asynchronous_shaders",
                                                      Category::RendererHacks};
 
+    // Applies only when Vulkan detects an ARM Mali GPU on Android.
+    SwitchableSetting<bool> mali_performance_profile{
+        linkage,
+#ifdef __ANDROID__
+        true,
+#else
+        false,
+#endif
+        "mali_performance_profile", Category::RendererHacks};
+
     SwitchableSetting<GpuUnswizzleSize> gpu_unswizzle_texture_size{linkage,
                                                   GpuUnswizzleSize::Large,
                                                   "gpu_unswizzle_texture_size",
