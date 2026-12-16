@@ -9,6 +9,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <vector>
 
 #include <format>
 
@@ -318,14 +319,33 @@ void RasterizerVulkan::CollectAttributeHandleRuns(bool is_indexed) {
             ? gpu_memory->GetSpan(first_vertex_address, static_cast<size_t>(vertex_span_size))
             : nullptr;
 
+    // Indexed sprite draws previously translated the index-buffer address once per
+    // vertex. Read a bounded contiguous index range in one operation and reuse the
+    // scratch allocation across draws. Very large draws keep the original safe path.
+    const auto& index_buffer = draw_state.index_buffer;
+    const size_t index_size = index_buffer.FormatSizeInBytes();
+    const bool batch_indices =
+        is_indexed && total <= (1U << 20) &&
+        static_cast<size_t>(total) <= std::numeric_limits<size_t>::max() / index_size;
+    if (batch_indices) {
+        attribute_index_data.resize(static_cast<size_t>(total) * index_size);
+        gpu_memory->ReadBlockUnsafe(index_buffer.IndexStart(), attribute_index_data.data(),
+                                    attribute_index_data.size());
+    }
+
     const auto read_handle = [&](u32 position) {
         u32 vertex;
         if (is_indexed) {
-            const auto& index_buffer = draw_state.index_buffer;
-            const GPUVAddr address =
-                index_buffer.IndexStart() + size_t{position} * index_buffer.FormatSizeInBytes();
             u32 index{};
-            gpu_memory->ReadBlockUnsafe(address, &index, index_buffer.FormatSizeInBytes());
+            if (batch_indices) {
+                std::memcpy(&index, attribute_index_data.data() +
+                                        static_cast<size_t>(position) * index_size,
+                            index_size);
+            } else {
+                const GPUVAddr address =
+                    index_buffer.IndexStart() + size_t{position} * index_size;
+                gpu_memory->ReadBlockUnsafe(address, &index, index_size);
+            }
             vertex = static_cast<u32>(draw_state.base_index + index);
         } else {
             vertex = draw_state.vertex_buffer.first + position;
