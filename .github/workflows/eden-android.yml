@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: eden-android-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   android:
@@ -75,7 +75,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Eden-Nightly-e6bedeeef9-Android-ARM64-Standard
+          name: Eden-Nightly-${{ github.sha }}-Android-ARM64-Standard
           path: artifacts/*.apk
           if-no-files-found: error
           retention-days: 14
