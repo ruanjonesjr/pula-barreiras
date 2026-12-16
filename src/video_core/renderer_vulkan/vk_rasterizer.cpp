@@ -1150,12 +1150,13 @@ void RasterizerVulkan::LoadDiskResources(u64 title_id, std::stop_token stop_load
 
 void RasterizerVulkan::FlushWork() {
 #ifdef __ANDROID__
-    // Mali benefits from fewer worker wakeups and larger command batches. Keep the
-    // regular Android cadence for other GPUs; only the explicit Mali profile opts in.
+    // Keep Mali command chunks shorter: very large batches delay submission and can
+    // leave the GPU waiting for the CPU-side command recorder during frame-heavy scenes.
+    // Dispatch the worker every two draws and submit the chunk after 256 draws.
     const bool mali_profile =
         device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
-    const u32 draws_to_dispatch = mali_profile ? 1024 : 512;
-    const u32 check_mask = mali_profile ? 7 : 3;
+    const u32 draws_to_dispatch = mali_profile ? 256 : 512;
+    const u32 check_mask = mali_profile ? 1 : 3;
 #else
     static constexpr u32 draws_to_dispatch = 4096;
     static constexpr u32 check_mask = 7;
