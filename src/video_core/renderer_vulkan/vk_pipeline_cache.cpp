@@ -309,18 +309,21 @@ Shader::RuntimeInfo MakeRuntimeInfo(std::span<const Shader::IR::Program> program
     return info;
 }
 
-size_t GetTotalPipelineWorkers() {
+size_t GetTotalPipelineWorkers(const Device& device) {
     const size_t max_core_threads =
         std::max<size_t>(static_cast<size_t>(std::thread::hardware_concurrency()), 2ULL) - 1ULL;
 #ifdef __ANDROID__
+    // Mali mobile drivers share CPU and memory bandwidth with the emulator. Keep
+    // background pipeline compilation to one worker so it cannot occupy multiple
+    // cores while the game is actively submitting frames.
+    if (device.IsArmMali()) {
+        return 1ULL;
+    }
     const int configured = AndroidSettings::values.pipeline_worker_count.GetValue();
     // Keep Android shader compilation parallel but bounded. Large worker pools can
     // contend with emulation threads and increase sustained CPU heat on mobile SoCs.
     const int clamped = std::clamp(configured, 2, 3);
     const size_t desired = static_cast<size_t>(clamped);
-    if (desired == 0) {
-        return 1ULL;
-    }
     return std::min(max_core_threads, desired);
 #else
     return max_core_threads;
@@ -361,7 +364,7 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
       texture_cache{texture_cache_}, shader_notify{shader_notify_},
       use_asynchronous_shaders{Settings::values.use_asynchronous_shaders.GetValue()},
       use_vulkan_pipeline_cache{Settings::values.use_vulkan_driver_pipeline_cache.GetValue()},
-      workers(device.HasBrokenParallelShaderCompiling() ? 1ULL : GetTotalPipelineWorkers(),
+      workers(device.HasBrokenParallelShaderCompiling() ? 1ULL : GetTotalPipelineWorkers(device),
               "VkPipelineBuilder", {}, Common::ThreadPlacement::Background),
       serialization_thread(1, "VkPipelineSerialization", {},
                            Common::ThreadPlacement::Background) {
