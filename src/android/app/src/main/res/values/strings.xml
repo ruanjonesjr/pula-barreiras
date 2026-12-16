@@ -652,7 +652,7 @@
     <string name="renderer_asynchronous_shaders_description">Compiles shaders asynchronously. This may reduce stutters but may also introduce glitches.</string>
     <string name="mali_gpu_profile">Mali GPU profile</string>
     <string name="mali_profile_enable">Enable Mali performance profile</string>
-    <string name="mali_profile_enable_description">Applies Mali-specific Vulkan scheduling only when an ARM Mali GPU is detected. Other GPUs are unaffected.</string>
+    <string name="mali_profile_enable_description">Applies Mali-specific Vulkan scheduling only when an ARM Mali GPU is detected. Other GPUs are unaffected. Restart the game for changes to take effect.</string>
     <string name="gpu_unswizzle_settings">GPU Unswizzle Settings</string>
     <string name="gpu_unswizzle_settings_description">Configure GPU-based texture unswizzling parameters or disable it entirely. Adjust these settings to balance performance and texture loading quality.</string>
     <string name="gpu_unswizzle_enable">Enable GPU Unswizzle</string>
