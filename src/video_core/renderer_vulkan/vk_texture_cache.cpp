@@ -1935,13 +1935,15 @@ void TextureCacheRuntime::ReleaseMsaaScratchImage(VkImage image) {
 }
 
 void TextureCacheRuntime::TickFrame() {
-    static constexpr u32 MAX_UNUSED_SCRATCH_FRAMES = 60;
-    std::erase_if(msaa_scratch_images, [this](MsaaScratchImage& scratch) {
+    // Retain scratch MSAA images long enough for normal frame-to-frame reuse,
+    // but return their memory sooner on Mali phones with a shared RAM budget.
+    const u32 max_unused_scratch_frames = device.IsArmMali() ? 16 : 60;
+    std::erase_if(msaa_scratch_images, [this, max_unused_scratch_frames](MsaaScratchImage& scratch) {
         if (!scheduler.IsFree(scratch.tick)) {
             scratch.unused_frames = 0;
             return false;
         }
-        return ++scratch.unused_frames > MAX_UNUSED_SCRATCH_FRAMES;
+        return ++scratch.unused_frames > max_unused_scratch_frames;
     });
     std::erase_if(pending_resolve_shadows, [this](const auto& pending) {
         return scheduler.IsFree(pending.first);
