@@ -397,7 +397,6 @@ void ArmNce::ClearInstructionCache() {
 #ifdef __aarch64__
     // Ensure all previous memory operations complete
     asm volatile("dsb ish\n"
-                 "dsb ish\n"
                  "isb" ::: "memory");
 #endif
 }
