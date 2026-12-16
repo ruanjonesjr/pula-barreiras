@@ -42,10 +42,10 @@ constexpr VkDeviceSize MAX_STREAM_BUFFER_SIZE = 256_MiB;
 size_t GetStreamBufferSize(const Device& device) {
     if (!device.HasDebuggingToolAttached()) {
 #ifdef __ANDROID__
-        // Mali phones have a tighter shared-memory budget than desktop GPUs.
-        // Keep the persistent upload stream at 128 MiB instead of reserving 256 MiB.
+        // Mali phones share system RAM between the CPU and GPU. Keep the
+        // persistent upload stream compact and let the staging cache grow on demand.
         if (device.IsArmMali()) {
-            return 128_MiB;
+            return 64_MiB;
         }
 #endif
         return MAX_STREAM_BUFFER_SIZE;
