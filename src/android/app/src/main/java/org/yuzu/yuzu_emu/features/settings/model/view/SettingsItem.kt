@@ -773,6 +773,13 @@ abstract class SettingsItem(
                 )
             )
             put(
+                SwitchSetting(
+                    BooleanSetting.RENDERER_MALI_PROFILE,
+                    titleId = R.string.mali_profile_enable,
+                    descriptionId = R.string.mali_profile_enable_description
+                )
+            )
+            put(
                 SingleChoiceSetting(
                     IntSetting.FAST_GPU_TIME,
                     titleId = R.string.fast_gpu_time,
