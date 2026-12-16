@@ -409,7 +409,9 @@ struct Values {
     ResolutionScalingInfo resolution_info{};
     SwitchableSetting<ResolutionSetup> resolution_setup{linkage,
 #ifdef __ANDROID__
-                                                        ResolutionSetup::Res1_2X,
+                                                        // Default to quarter-resolution on Android to reduce
+                                                        // fragment and render-target workload on mobile GPUs.
+                                                        ResolutionSetup::Res1_4X,
 #else
                                                         ResolutionSetup::Res1X,
 #endif
