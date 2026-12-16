@@ -15,6 +15,7 @@
 #include "common/fs/file.h"
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
+#include "common/logging/log.h"
 #include "common/settings.h"
 #include "core/perf_stats.h"
 
@@ -115,6 +116,18 @@ PerfStatsResults PerfStats::GetAndResetStats(microseconds current_system_time_us
                      static_cast<double>(system_frames),
         .emulation_speed = system_us_per_second.count() / 1'000'000.0,
     };
+
+    // Report the emulator-side frame budget periodically. This is separate from
+    // RendererVulkan's Composite timing and helps identify CPU/emulation stalls.
+    static auto last_diagnostic = Clock::now();
+    if (now - last_diagnostic >= 5s) {
+        LOG_INFO(Core,
+                 "[Frame diagnostics] System: {:.1f} FPS, game: {:.1f} FPS, "
+                 "system-frame work: {:.2f} ms, emulation speed: {:.1f}%",
+                 results.system_fps, results.average_game_fps,
+                 results.frametime * 1000.0, results.emulation_speed * 100.0);
+        last_diagnostic = now;
+    }
 
     // Reset counters
     reset_point = now;
