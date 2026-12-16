@@ -164,6 +164,8 @@ private:
     void CollectAttributeHandleRuns(bool is_indexed);
 
     std::vector<AttributeHandleRun> attribute_handle_runs;
+    // Reused scratch storage for batched indexed-draw vertex lookup.
+    std::vector<u8> attribute_index_data;
     GraphicsPipeline* attribute_handle_pipeline{};
     bool split_attribute_handles{};
 
