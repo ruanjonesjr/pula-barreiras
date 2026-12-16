@@ -365,7 +365,13 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
       descriptor_buffer_ring{descriptor_buffer_ring_},
       render_pass_cache{render_pass_cache_}, buffer_cache{buffer_cache_},
       texture_cache{texture_cache_}, shader_notify{shader_notify_},
-      use_asynchronous_shaders{Settings::values.use_asynchronous_shaders.GetValue()},
+      // On Mali, defer safe graphics pipelines to the existing single background
+      // worker. BuiltPipeline() keeps pipelines with side effects and other unsafe
+      // draws synchronous, so this reduces compilation stalls without skipping
+      // work required for correct game behavior.
+      use_asynchronous_shaders{Settings::values.use_asynchronous_shaders.GetValue() ||
+                               (device_.IsArmMali() &&
+                                Settings::values.mali_performance_profile.GetValue())},
       use_vulkan_pipeline_cache{Settings::values.use_vulkan_driver_pipeline_cache.GetValue()},
       workers(device.HasBrokenParallelShaderCompiling() ? 1ULL : GetTotalPipelineWorkers(device),
               "VkPipelineBuilder", {}, Common::ThreadPlacement::Background),
