@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
-#include <chrono>
 #include <memory>
 #include <optional>
 #include <string>
@@ -213,7 +212,6 @@ RendererVulkan::~RendererVulkan() {
 }
 
 void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebuffers) {
-    const auto frame_start = std::chrono::steady_clock::now();
     SCOPE_EXIT {
         render_window.OnFrameDisplayed();
     };
@@ -259,32 +257,6 @@ void RendererVulkan::Composite(std::span<const Tegra::FramebufferConfig> framebu
     gpu.RendererFrameEndNotify();
     rasterizer.TickFrame();
 
-    // Lightweight CPU-side frame pacing diagnostics. This measures the Vulkan
-    // Composite path (including submit/present calls), not GPU execution time.
-    static auto report_start = std::chrono::steady_clock::now();
-    static u64 frame_count = 0;
-    static u64 total_frame_time_us = 0;
-    static u64 max_frame_time_us = 0;
-    const auto frame_end = std::chrono::steady_clock::now();
-    const auto frame_time_us = static_cast<u64>(
-        std::chrono::duration_cast<std::chrono::microseconds>(frame_end - frame_start).count());
-    ++frame_count;
-    total_frame_time_us += frame_time_us;
-    max_frame_time_us = std::max(max_frame_time_us, frame_time_us);
-    if (frame_end - report_start >= std::chrono::seconds(5)) {
-        const double average_ms = static_cast<double>(total_frame_time_us) /
-                                  static_cast<double>(frame_count) / 1000.0;
-        const double composite_fps = average_ms > 0.0 ? 1000.0 / average_ms : 0.0;
-        LOG_INFO(Render_Vulkan,
-                 "[Frame diagnostics] Composite CPU/wall average: {:.2f} ms, max: {:.2f} ms, "
-                 "rate: {:.1f} calls/s ({} samples). GPU time is not measured.",
-                 average_ms, static_cast<double>(max_frame_time_us) / 1000.0,
-                 composite_fps, frame_count);
-        report_start = frame_end;
-        frame_count = 0;
-        total_frame_time_us = 0;
-        max_frame_time_us = 0;
-    }
 }
 
 void RendererVulkan::Report() const {
