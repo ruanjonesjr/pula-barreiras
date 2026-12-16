@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <memory>
 #include <mutex>
 
@@ -297,6 +298,20 @@ void RasterizerVulkan::CollectAttributeHandleRuns(bool is_indexed) {
     const u32 primitive_size =
         draw_state.topology == Maxwell::PrimitiveTopology::Triangles ? 3 : total;
     const GPUVAddr base_address = stream.Address() + source->offset;
+
+    // Non-indexed draws access consecutive vertices. Resolve the guest-memory mapping once
+    // instead of performing a device-memory translation for every vertex attribute read.
+    // GetSpan only returns a pointer when the complete range is physically contiguous; retain
+    // the regular Read path for mappings that cross a discontinuous guest-memory region.
+    const u64 first_vertex_address =
+        base_address + static_cast<GPUVAddr>(draw_state.vertex_buffer.first) * stream.stride;
+    const u64 vertex_span_size =
+        total == 0 ? 0 : u64{total - 1} * stream.stride + sizeof(u32);
+    const u8* const vertex_span =
+        !is_indexed && vertex_span_size <= std::numeric_limits<size_t>::max()
+            ? gpu_memory->GetSpan(first_vertex_address, static_cast<size_t>(vertex_span_size))
+            : nullptr;
+
     const auto read_handle = [&](u32 position) {
         u32 vertex;
         if (is_indexed) {
@@ -308,6 +323,11 @@ void RasterizerVulkan::CollectAttributeHandleRuns(bool is_indexed) {
             vertex = static_cast<u32>(draw_state.base_index + index);
         } else {
             vertex = draw_state.vertex_buffer.first + position;
+        }
+        if (vertex_span) {
+            u32 handle{};
+            std::memcpy(&handle, vertex_span + size_t{position} * stream.stride, sizeof(handle));
+            return handle;
         }
         return gpu_memory->Read<u32>(base_address + static_cast<GPUVAddr>(vertex) * stream.stride);
     };
