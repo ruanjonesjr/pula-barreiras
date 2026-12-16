@@ -334,6 +334,12 @@ public:
         }
     }
 
+    /// Returns true when the selected Vulkan device is an ARM Mali GPU.
+    bool IsArmMali() const {
+        return properties.properties.vendorID == 0x13B5 ||
+               GetDriverID() == VK_DRIVER_ID_ARM_PROPRIETARY;
+    }
+
     bool ShouldBoostClocks() const;
 
     /// Returns uniform buffer alignment requirement.
