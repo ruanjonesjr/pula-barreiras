@@ -368,6 +368,13 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
               "VkPipelineBuilder", {}, Common::ThreadPlacement::Background),
       serialization_thread(1, "VkPipelineSerialization", {},
                            Common::ThreadPlacement::Background) {
+#ifdef __ANDROID__
+    if (device.IsArmMali()) {
+        LOG_INFO(Render_Vulkan,
+                 "ARM Mali performance profile enabled for {} (one background pipeline worker)",
+                 device.GetModelName());
+    }
+#endif
     const auto& float_control{device.FloatControlProperties()};
     const VkDriverId driver_id{device.GetDriverID()};
     const VkShaderStageFlags subgroup_stages{device.GetSubgroupSupportedStages()};
