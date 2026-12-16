@@ -72,7 +72,9 @@ void PerfStats::EndSystemFrame() {
 
     auto frame_end = Clock::now();
     const auto frame_time = frame_end - frame_begin;
-    if (current_index < perf_history.size()) {
+    // Frame-history recording is an optional diagnostic feature. Avoid the
+    // per-frame conversion and memory write when CSV frame-time recording is off.
+    if (Settings::values.record_frame_times && current_index < perf_history.size()) {
         perf_history[current_index++] =
             std::chrono::duration<double, std::milli>(frame_time).count();
     }
