@@ -44,7 +44,8 @@ size_t GetStreamBufferSize(const Device& device) {
 #ifdef __ANDROID__
         // Mali phones share system RAM between the CPU and GPU. Keep the
         // persistent upload stream compact and let the staging cache grow on demand.
-        if (device.IsArmMali()) {
+        if (device.IsArmMali() &&
+            Settings::values.mali_performance_profile.GetValue()) {
             return 64_MiB;
         }
 #endif
