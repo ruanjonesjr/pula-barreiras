@@ -66,8 +66,11 @@ constexpr u32 CACHE_VERSION = 19;
 #ifdef __ANDROID__
 // Mobile drivers benefit from fewer background cache serializations while a game
 // is running. Keep the desktop policy unchanged.
-constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 256;
-constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 60;
+// On Android, avoid serializing the Vulkan pipeline cache too frequently
+// during gameplay. This trades a modestly larger in-memory cache for fewer
+// background disk writes and less periodic CPU/I/O contention.
+constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 512;
+constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 120;
 #else
 constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 128;
 constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 30;
