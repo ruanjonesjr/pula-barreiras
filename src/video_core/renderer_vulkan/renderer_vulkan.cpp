@@ -188,8 +188,13 @@ try
     , frame_gen(memory_allocator, scheduler)
 #endif
 {
-    // The overlay panels go on the screen only: not in screenshots or the applets' capture
+    // Mali Android: skip optional player/hint/cheat overlay panels in the game
+    // presentation pass. They are visual-only and are not required for emulation.
+#ifdef __ANDROID__
+    blit_swapchain.DrawOverlayPanels(!device.IsArmMali());
+#else
     blit_swapchain.DrawOverlayPanels(true);
+#endif
 
     if (Settings::values.renderer_force_max_clock.GetValue() && device.ShouldBoostClocks()) {
         turbo_mode.emplace(instance, dld);
