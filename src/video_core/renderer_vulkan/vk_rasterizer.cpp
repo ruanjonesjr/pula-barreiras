@@ -859,7 +859,10 @@ bool RasterizerVulkan::MustFlushRegion(DAddr addr, u64 size, VideoCommon::CacheT
             return true;
         }
     }
-    if (!Settings::IsGPULevelHigh()) {
+    // Fast skips texture-cache hazard checks. Low/Balanced takes the safer
+    // middle path: detect GPU-modified textures and flush only those regions.
+    // Accurate performs the full checks and flushes for every cache type.
+    if (!Settings::IsGPULevelHigh() && !Settings::IsGPULevelBalanced()) {
         return false;
     }
     if (True(which & VideoCommon::CacheType::TextureCache)) {
