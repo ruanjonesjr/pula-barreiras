@@ -104,6 +104,18 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
     // Thermal-aware workload reduction. Android remains responsible for device safety;
     // Eden only lowers its own rendering workload when the OS reports sustained heat.
+    // Ask Android/OEM power HAL for sustained game performance while emulation is active.
+    // This is a system hint, not a frequency lock; thermal safeguards remain in control.
+    private fun setSustainedGamePerformance(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            runCatching {
+                window.setSustainedPerformanceMode(enabled)
+            }.onFailure { error ->
+                Log.warning("[GamePerformance] Could not set sustained performance mode: ${error.message}")
+            }
+        }
+    }
+
     private var thermalPowerManager: PowerManager? = null
     private var originalThermalResolution: Int? = null
     private val thermalStatusListener =
@@ -258,6 +270,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
         binding = ActivityEmulationBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        setSustainedGamePerformance(true)
         startThermalMonitoring()
 
         val launchIntent = Intent(intent)
@@ -348,6 +361,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
     override fun onResume() {
         super.onResume()
+        setSustainedGamePerformance(true)
         logSelectedGameMode()
         nfcReader.startScanning()
         startMotionSensorListener()
@@ -365,6 +379,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     override fun onDestroy() {
+        setSustainedGamePerformance(false)
         stopThermalMonitoring()
         mainHandler.removeCallbacks(romSwapStopTimeoutRunnable)
         super.onDestroy()
