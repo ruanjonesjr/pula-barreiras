@@ -148,18 +148,17 @@ bool GetDebugKnobAt(u8 i) {
 }
 
 void UpdateGPUAccuracy() {
-#ifdef __ANDROID__
-    // The Mali profile deliberately selects the cheaper GPU accuracy path.
-    if (values.mali_performance_profile.GetValue()) {
-        values.current_gpu_accuracy = GpuAccuracy::Low;
-        return;
-    }
-#endif
+    // Keep the user's selected accuracy mode. The Mali performance profile adjusts
+    // scheduling separately and must not silently overwrite this setting.
     values.current_gpu_accuracy = values.gpu_accuracy.GetValue();
 }
 
 bool IsGPULevelHigh() {
     return values.current_gpu_accuracy == GpuAccuracy::High;
+}
+
+bool IsGPULevelBalanced() {
+    return values.current_gpu_accuracy == GpuAccuracy::Balanced;
 }
 
 bool IsDMALevelDefault() {

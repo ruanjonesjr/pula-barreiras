@@ -1006,6 +1006,11 @@ void RasterizerVulkan::FlushAndInvalidateRegion(DAddr addr, u64 size,
                                                 VideoCommon::CacheType which) {
     if (Settings::IsGPULevelHigh()) {
         FlushRegion(addr, size, which);
+    } else if (Settings::IsGPULevelBalanced() &&
+               True(which & VideoCommon::CacheType::TextureCache)) {
+        // Balanced/Low keeps texture writes coherent while avoiding the extra
+        // buffer/query readbacks performed by Accurate mode.
+        FlushRegion(addr, size, VideoCommon::CacheType::TextureCache);
     }
     InvalidateRegion(addr, size, which);
 }

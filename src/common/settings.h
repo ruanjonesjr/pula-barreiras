@@ -1042,6 +1042,7 @@ bool GetDebugKnobAt(u8 i);
 
 void UpdateGPUAccuracy();
 bool IsGPULevelHigh();
+bool IsGPULevelBalanced();
 
 bool IsDMALevelDefault();
 bool IsDMALevelSafe();
