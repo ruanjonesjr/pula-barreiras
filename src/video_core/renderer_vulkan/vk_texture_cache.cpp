@@ -1890,6 +1890,14 @@ bool TextureCacheRuntime::CanReportMemoryUsage() const {
     return device.CanReportMemoryUsage();
 }
 
+bool TextureCacheRuntime::IsMaliPerformanceProfile() const {
+#ifdef __ANDROID__
+    return device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
+#else
+    return false;
+#endif
+}
+
 void TextureCacheRuntime::FlushDeferredClear() {
     scheduler.FlushDeferredClear();
 }
