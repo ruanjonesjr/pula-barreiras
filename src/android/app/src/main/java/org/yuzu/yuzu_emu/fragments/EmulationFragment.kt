@@ -378,6 +378,27 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             Log.warning("[EmulationFragment] Failed to load Freedreno config: ${e.message}")
         }
 
+        // Automatically enable the Mali scheduler profile before the renderer is created.
+        // The native Vulkan device check still gates the profile to actual ARM Mali GPUs.
+        // On non-Adreno Android devices, start with the low-cost rendering preset to reduce
+        // fragment workload and memory pressure; do not persist these runtime overrides.
+        runCatching {
+            BooleanSetting.RENDERER_MALI_PROFILE.setBoolean(true)
+
+            if (!GpuDriverHelper.isAdrenoGpu()) {
+                IntSetting.RENDERER_ACCURACY.setInt(0) // Fast
+                IntSetting.RENDERER_RESOLUTION.setInt(0) // 0.25x
+                IntSetting.RENDERER_SCALING_FILTER.setInt(0) // Nearest Neighbor
+                IntSetting.RENDERER_ANTI_ALIASING.setInt(0) // None
+                IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0) // Conservative
+                IntSetting.RENDERER_SAMPLE_SHADING.setInt(0) // Disabled
+                Log.info("[GamePerformance] Applied automatic low-cost profile for non-Adreno Android GPU")
+            }
+            Log.info("[GamePerformance] Mali scheduler profile enabled for this game session")
+        }.onFailure { error ->
+            Log.warning("[GamePerformance] Could not apply automatic profile: ${error.message}")
+        }
+
         emulationState = EmulationState(game!!.path) {
             return@EmulationState driverViewModel.isInteractionAllowed.value &&
                 !isStoppingForRomSwap
