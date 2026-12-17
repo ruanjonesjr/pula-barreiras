@@ -526,10 +526,43 @@ class SettingsFragmentPresenter(
     }
 
     // TODO(crueter): sub-submenus?
+    private fun applyGpuLowPreset() {
+        IntSetting.RENDERER_ACCURACY.setInt(0) // Fast
+        IntSetting.RENDERER_RESOLUTION.setInt(0) // 0.25x
+        IntSetting.RENDERER_SCALING_FILTER.setInt(0) // Nearest Neighbor
+        IntSetting.RENDERER_ANTI_ALIASING.setInt(0) // None
+        IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0) // Conservative
+        IntSetting.RENDERER_SAMPLE_SHADING.setInt(0) // Disabled
+
+        if (NativeConfig.isPerGameConfigLoaded()) {
+            NativeConfig.savePerGameConfig()
+        } else {
+            NativeConfig.saveGlobalConfig()
+        }
+        settingsViewModel.setReloadListAndNotifyDataset(true)
+        Toast.makeText(context, R.string.gpu_low_preset_applied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun addGpuLowPresetAction(sl: ArrayList<SettingsItem>) {
+        sl.add(
+            RunnableSetting(
+                titleId = R.string.gpu_low_preset,
+                descriptionId = R.string.gpu_low_preset_description,
+                isRunnable = !NativeLibrary.isRunning()
+            ) {
+                applyGpuLowPreset()
+            }
+        )
+    }
+
     private fun addGraphicsSettings(sl: ArrayList<SettingsItem>) {
         sl.apply {
             add(HeaderSetting(R.string.mali_gpu_profile))
             add(BooleanSetting.RENDERER_MALI_PROFILE.key)
+            addGpuLowPresetAction(this)
+
+            add(HeaderSetting(R.string.gpu_low_preset_section))
+            addGpuLowPresetAction(this)
 
             add(IntSetting.RENDERER_RESOLUTION.key)
             add(IntSetting.RENDERER_VSYNC.key)
