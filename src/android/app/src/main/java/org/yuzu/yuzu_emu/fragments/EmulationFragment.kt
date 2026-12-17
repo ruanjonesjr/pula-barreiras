@@ -2511,6 +2511,13 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         fun changeProgram(programIndex: Int) {
             emulationThread.join()
             emulationThread = Thread({
+                runCatching {
+                    // Give the emulation worker display-level scheduling priority.
+                    // This affects only this app thread and does not override thermal limits.
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY)
+                }.onFailure {
+                    Log.warning("[EmulationFragment] Could not raise emulation thread priority: ${it.message}")
+                }
                 Log.debug("[EmulationFragment] Starting emulation thread.")
                 NativeLibrary.run(gamePath, programIndex, false)
             }, "NativeEmulation")
@@ -2578,6 +2585,12 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 State.STOPPED -> {
                     NativeLibrary.surfaceChanged(currentSurface)
                     emulationThread = Thread({
+                        runCatching {
+                            // Apply the same scheduling priority after a surface recreation.
+                            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY)
+                        }.onFailure {
+                            Log.warning("[EmulationFragment] Could not raise emulation thread priority: ${it.message}")
+                        }
                         Log.debug("[EmulationFragment] Starting emulation thread.")
                         NativeLibrary.run(gamePath, programIndex, true)
                     }, "NativeEmulation")
