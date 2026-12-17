@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -70,6 +71,7 @@ void Scheduler::Finish(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore)
 }
 
 void Scheduler::WaitWorker() {
+    const auto profile_start = std::chrono::steady_clock::now();
     DispatchWork();
 
     // Ensure the queue is drained.
@@ -80,6 +82,29 @@ void Scheduler::WaitWorker() {
 
     // Now wait for execution to finish.
     std::scoped_lock el{execution_mutex};
+
+#ifdef __ANDROID__
+    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue() &&
+        GPU::Logging::IsActive() && Settings::values.gpu_log_vulkan_calls.GetValue()) {
+        static u32 samples = 0;
+        static u64 total_us = 0;
+        static u64 max_us = 0;
+        const u64 elapsed_us = static_cast<u64>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - profile_start).count());
+        total_us += elapsed_us;
+        max_us = std::max(max_us, elapsed_us);
+        if (++samples == 120) {
+            GPU::Logging::GPULogger::GetInstance().LogVulkanCall(
+                "MaliProfile.WaitWorker",
+                std::format("avg_us={}, max_us={}, samples={}", total_us / samples, max_us, samples),
+                VK_SUCCESS);
+            samples = 0;
+            total_us = 0;
+            max_us = 0;
+        }
+    }
+#endif
 }
 
 void Scheduler::DispatchWork() {
@@ -315,7 +340,32 @@ void Scheduler::WorkerThread(std::stop_token stop_token) {
             // Perform the work, tracking whether the chunk was a submission
             // before executing.
             const bool has_submit = work->HasSubmit();
+#ifdef __ANDROID__
+            const auto profile_start = std::chrono::steady_clock::now();
+#endif
             work->ExecuteAll(current_cmdbuf, current_upload_cmdbuf);
+#ifdef __ANDROID__
+            if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue() &&
+                GPU::Logging::IsActive() && Settings::values.gpu_log_vulkan_calls.GetValue()) {
+                static u32 samples = 0;
+                static u64 total_us = 0;
+                static u64 max_us = 0;
+                const u64 elapsed_us = static_cast<u64>(
+                    std::chrono::duration_cast<std::chrono::microseconds>(
+                        std::chrono::steady_clock::now() - profile_start).count());
+                total_us += elapsed_us;
+                max_us = std::max(max_us, elapsed_us);
+                if (++samples == 120) {
+                    GPU::Logging::GPULogger::GetInstance().LogVulkanCall(
+                        "MaliProfile.WorkerExecute",
+                        std::format("avg_us={}, max_us={}, samples={}", total_us / samples, max_us, samples),
+                        VK_SUCCESS);
+                    samples = 0;
+                    total_us = 0;
+                    max_us = 0;
+                }
+            }
+#endif
 
             // If the chunk was a submission, reallocate the command buffer.
             if (has_submit) {
