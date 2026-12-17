@@ -3,5 +3,5 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:supportsBatteryGameMode="false"
     android:supportsPerformanceGameMode="true"
-    android:allowGameDownscaling="false"
-    android:allowGameFpsOverride="false"/>
+    android:allowGameDownscaling="true"
+    android:allowGameFpsOverride="true"/>
