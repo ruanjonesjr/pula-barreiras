@@ -270,9 +270,12 @@ bool Scheduler::UpdateDescriptorBufferChunk(u32 descriptor_chunk) {
 void Scheduler::WorkerThread(std::stop_token stop_token) {
     Common::SetCurrentThreadName("VulkanWorker");
 #ifdef __ANDROID__
-    // The command-recording worker is latency-sensitive, but pinning it to a
-    // performance core at Critical priority competes with the emulation thread
-    // and sustains unnecessary SoC power on mobile devices.
+    // Keep Vulkan command submission responsive on Mali when the dedicated
+    // Mali profile is enabled. Android ADPF is used when available; the helper
+    // falls back to the platform performance-core group otherwise.
+    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
+        Common::SetCurrentThreadToPerformanceCores();
+    }
     Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
 #else
     Common::SetCurrentThreadPriority(Common::ThreadPriority::Critical);
