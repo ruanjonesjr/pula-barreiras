@@ -273,7 +273,10 @@ void StagingBufferPool::ReleaseCache(MemoryUsage usage) {
 }
 
 void StagingBufferPool::ReleaseLevel(StagingBuffersCache& cache, size_t log2) {
-    constexpr size_t deletions_per_tick = 16;
+    // Reclaim completed staging allocations more aggressively on Mali phones.
+    // These entries are removed only after the Vulkan scheduler reports them free.
+    const size_t deletions_per_tick =
+        device.IsArmMali() && Settings::values.mali_performance_profile.GetValue() ? 64 : 16;
     auto& staging = cache[log2];
     auto& entries = staging.entries;
     const size_t old_size = entries.size();
