@@ -650,6 +650,10 @@
     <string name="rescale_hack_description">Enables a legacy handling for the rescale configuration pass for games by using a quick rescale path</string>
     <string name="renderer_asynchronous_shaders">Use asynchronous shaders</string>
     <string name="renderer_asynchronous_shaders_description">Compiles shaders asynchronously. This may reduce stutters but may also introduce glitches.</string>
+    <string name="gpu_low_preset_section">General graphics performance</string>
+    <string name="gpu_low_preset">Apply GPU Low</string>
+    <string name="gpu_low_preset_description">Applies 0.25x resolution, Fast GPU accuracy, no anti-aliasing, nearest-neighbor scaling, conservative VRAM usage and disables sample shading. Shader cache remains enabled. This changes these graphics settings until you adjust them again.</string>
+    <string name="gpu_low_preset_applied">GPU Low settings applied</string>
     <string name="mali_gpu_profile">Mali GPU profile</string>
     <string name="mali_profile_enable">Enable Mali performance profile</string>
     <string name="mali_profile_enable_description">Applies Mali-specific Vulkan scheduling only when an ARM Mali GPU is detected. Other GPUs are unaffected. Restart the game for changes to take effect.</string>
