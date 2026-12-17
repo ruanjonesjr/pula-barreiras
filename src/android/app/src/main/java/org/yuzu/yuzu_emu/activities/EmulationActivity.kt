@@ -8,7 +8,6 @@ package org.yuzu.yuzu_emu.activities
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.GameManager
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
@@ -112,16 +111,23 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             applyThermalMitigation(status)
         }
 
-    // Ask Android/OEM game services for the supported performance policy.
-    // The system remains in control of clocks and thermal limits.
-    private fun requestPerformanceGameMode() {
+    // Read the game mode selected by the user or device manufacturer.
+    // Ordinary apps cannot force the system-wide Performance mode.
+    private fun logSelectedGameMode() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         runCatching {
-            getSystemService(GameManager::class.java)?.requestGameMode(GameManager.GAME_MODE_PERFORMANCE)
-        }.onSuccess {
-            Log.info("[GameMode] Requested Android performance game mode")
+            val gameManager = getSystemService(android.app.GameManager::class.java)
+            gameManager?.gameMode ?: android.app.GameManager.GAME_MODE_UNSUPPORTED
+        }.onSuccess { mode ->
+            val label = when (mode) {
+                android.app.GameManager.GAME_MODE_PERFORMANCE -> "performance"
+                android.app.GameManager.GAME_MODE_BATTERY -> "battery"
+                android.app.GameManager.GAME_MODE_STANDARD -> "standard"
+                else -> "unsupported"
+            }
+            Log.info("[GameMode] System-selected mode: $label ($mode)")
         }.onFailure { error ->
-            Log.warning("[GameMode] Performance mode request unavailable: ${error.message}")
+            Log.warning("[GameMode] Could not read selected mode: ${error.message}")
         }
     }
 
@@ -252,7 +258,6 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
         binding = ActivityEmulationBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        requestPerformanceGameMode()
         startThermalMonitoring()
 
         val launchIntent = Intent(intent)
@@ -343,6 +348,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
     override fun onResume() {
         super.onResume()
+        logSelectedGameMode()
         nfcReader.startScanning()
         startMotionSensorListener()
         InputHandler.updateControllerData()
