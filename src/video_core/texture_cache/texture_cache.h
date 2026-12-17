@@ -78,6 +78,20 @@ TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManag
         minimum_memory = 0;
     }
 
+    // Mali shares physical system memory between the CPU and GPU. Keep the
+    // emulated texture cache substantially smaller and begin reclaiming old
+    // images earlier when the dedicated Mali profile is enabled.
+    if constexpr (requires(const Runtime& cache_runtime) {
+                      cache_runtime.IsMaliPerformanceProfile();
+                  }) {
+        mali_performance_profile = runtime.IsMaliPerformanceProfile();
+        if (mali_performance_profile) {
+            minimum_memory = 512_MiB;
+            expected_memory = 768_MiB;
+            critical_memory = 1_GiB;
+        }
+    }
+
     const bool gpu_unswizzle_enabled = Settings::values.gpu_unswizzle_enabled.GetValue();
 
     if (gpu_unswizzle_enabled) {
@@ -123,8 +137,13 @@ void TextureCache<P>::RunGarbageCollector() {
     const auto Configure = [&](bool allow_aggressive) {
         high_priority_mode = total_used_memory >= expected_memory;
         aggressive_mode = allow_aggressive && total_used_memory >= critical_memory;
-        ticks_to_destroy = aggressive_mode ? 10ULL : high_priority_mode ? 25ULL : 50ULL;
-        num_iterations = aggressive_mode ? 40 : (high_priority_mode ? 20 : 10);
+        if (mali_performance_profile) {
+            ticks_to_destroy = aggressive_mode ? 4ULL : high_priority_mode ? 12ULL : 24ULL;
+            num_iterations = aggressive_mode ? 64 : (high_priority_mode ? 32 : 16);
+        } else {
+            ticks_to_destroy = aggressive_mode ? 10ULL : high_priority_mode ? 25ULL : 50ULL;
+            num_iterations = aggressive_mode ? 40 : (high_priority_mode ? 20 : 10);
+        }
     };
     const auto Cleanup = [this, &num_iterations, &high_priority_mode, &aggressive_mode](ImageId image_id) {
         if (num_iterations == 0) {
