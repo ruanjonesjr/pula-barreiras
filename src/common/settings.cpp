@@ -148,6 +148,13 @@ bool GetDebugKnobAt(u8 i) {
 }
 
 void UpdateGPUAccuracy() {
+#ifdef __ANDROID__
+    // The Mali profile deliberately selects the cheaper GPU accuracy path.
+    if (values.mali_performance_profile.GetValue()) {
+        values.current_gpu_accuracy = GpuAccuracy::Low;
+        return;
+    }
+#endif
     values.current_gpu_accuracy = values.gpu_accuracy.GetValue();
 }
 
@@ -366,7 +373,15 @@ void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info)
 }
 
 void UpdateRescalingInfo() {
+#ifdef __ANDROID__
+    // Keep the Mali profile at quarter resolution regardless of the normal
+    // graphics preset. The user's normal resolution remains stored unchanged.
+    const auto setup = values.mali_performance_profile.GetValue()
+                           ? ResolutionSetup::Res1_4X
+                           : values.resolution_setup.GetValue();
+#else
     const auto setup = values.resolution_setup.GetValue();
+#endif
     auto& info = values.resolution_info;
     TranslateResolutionInfo(setup, info);
 }
