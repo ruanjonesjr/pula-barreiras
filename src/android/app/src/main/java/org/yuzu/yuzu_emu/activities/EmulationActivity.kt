@@ -8,6 +8,7 @@ package org.yuzu.yuzu_emu.activities
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.GameManager
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
@@ -110,6 +111,19 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         PowerManager.OnThermalStatusChangedListener { status ->
             applyThermalMitigation(status)
         }
+
+    // Ask Android/OEM game services for the supported performance policy.
+    // The system remains in control of clocks and thermal limits.
+    private fun requestPerformanceGameMode() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        runCatching {
+            getSystemService(GameManager::class.java)?.requestGameMode(GameManager.GAME_MODE_PERFORMANCE)
+        }.onSuccess {
+            Log.info("[GameMode] Requested Android performance game mode")
+        }.onFailure { error ->
+            Log.warning("[GameMode] Performance mode request unavailable: ${error.message}")
+        }
+    }
 
     private fun startThermalMonitoring() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
@@ -238,6 +252,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
         binding = ActivityEmulationBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        requestPerformanceGameMode()
         startThermalMonitoring()
 
         val launchIntent = Intent(intent)
