@@ -154,11 +154,14 @@ void UpdateGPUAccuracy() {
 }
 
 bool IsGPULevelHigh() {
-    return values.current_gpu_accuracy == GpuAccuracy::High;
+    // Read the live setting directly. current_gpu_accuracy can remain stale when
+    // Android loads or changes per-game settings without calling UpdateGPUAccuracy().
+    return values.gpu_accuracy.GetValue() == GpuAccuracy::High;
 }
 
 bool IsGPULevelBalanced() {
-    return values.current_gpu_accuracy == GpuAccuracy::Balanced;
+    // Balanced is the Android UI's "Low" middle path (enum value 2).
+    return values.gpu_accuracy.GetValue() == GpuAccuracy::Balanced;
 }
 
 bool IsDMALevelDefault() {
