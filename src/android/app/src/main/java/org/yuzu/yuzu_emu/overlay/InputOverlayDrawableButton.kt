@@ -67,6 +67,13 @@ class InputOverlayDrawableButton(
      * @return true if value was changed
      */
     fun updateStatus(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (trackId == -1) return false
+            pressedState = false
+            trackId = -1
+            return true
+        }
+
         val pointerIndex = event.actionIndex
         val xPosition = event.getX(pointerIndex).toInt()
         val yPosition = event.getY(pointerIndex).toInt()
