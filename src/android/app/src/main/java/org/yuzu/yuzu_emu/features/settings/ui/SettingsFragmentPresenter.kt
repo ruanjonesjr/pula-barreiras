@@ -525,10 +525,80 @@ class SettingsFragmentPresenter(
         }
     }
 
+    private val maliExperimentalPreferences by lazy {
+        context.getSharedPreferences("mali_experimental_profile_backup", android.content.Context.MODE_PRIVATE)
+    }
+
+    private val maliExperimentalBooleanKeys = listOf(
+        BooleanSetting.RENDERER_MALI_PROFILE.key,
+        BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.key,
+        BooleanSetting.RENDERER_ASYNCHRONOUS_GPU_EMULATION.key,
+        BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.key,
+        BooleanSetting.SYNC_MEMORY_OPERATIONS.key,
+        BooleanSetting.RENDERER_REACTIVE_FLUSHING.key,
+        BooleanSetting.ENABLE_BUFFER_HISTORY.key,
+        BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key
+    )
+
+    private fun applyMaliExperimentalProfile() {
+        if (!maliExperimentalPreferences.getBoolean("backup_exists", false)) {
+            val backup = maliExperimentalPreferences.edit()
+            for (key in maliExperimentalBooleanKeys) {
+                backup.putBoolean("old_$key", NativeConfig.getBoolean(key, true))
+            }
+            backup.putBoolean("backup_exists", true)
+            if (!backup.commit()) {
+                Toast.makeText(context, "Não foi possível salvar o backup das configurações.", Toast.LENGTH_LONG).show()
+                return
+            }
+        }
+
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_MALI_PROFILE.key, true)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.key, true)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_ASYNCHRONOUS_GPU_EMULATION.key, true)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.key, true)
+        NativeConfig.setBoolean(BooleanSetting.SYNC_MEMORY_OPERATIONS.key, false)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_REACTIVE_FLUSHING.key, false)
+        NativeConfig.setBoolean(BooleanSetting.ENABLE_BUFFER_HISTORY.key, false)
+        NativeConfig.setBoolean(BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key, true)
+        NativeConfig.saveGlobalConfig()
+        Toast.makeText(context, "Mali Experimental ativado. Cache de shaders mantido.", Toast.LENGTH_LONG).show()
+        settingsViewModel.setReloadListAndNotifyDataset(true)
+    }
+
+    private fun restoreMaliExperimentalProfile() {
+        if (!maliExperimentalPreferences.getBoolean("backup_exists", false)) return
+        for (key in maliExperimentalBooleanKeys) {
+            NativeConfig.setBoolean(key, maliExperimentalPreferences.getBoolean("old_$key", false))
+        }
+        NativeConfig.saveGlobalConfig()
+        maliExperimentalPreferences.edit().clear().apply()
+        Toast.makeText(context, "Configurações anteriores do Mali restauradas.", Toast.LENGTH_LONG).show()
+        settingsViewModel.setReloadListAndNotifyDataset(true)
+    }
+
     private fun addGraphicsSettings(sl: ArrayList<SettingsItem>) {
         sl.apply {
             add(HeaderSetting(R.string.mali_gpu_profile))
             add(BooleanSetting.RENDERER_MALI_PROFILE.key)
+            if (!NativeConfig.isPerGameConfigLoaded()) {
+                add(
+                    RunnableSetting(
+                        titleString = "Ativar Mali Experimental",
+                        descriptionString = "Teste agressivo separado: shaders assíncronos, GPU assíncrona e buffers otimizados. Mantém o cache de shaders ligado e não altera a resolução.",
+                        isRunnable = true
+                    ) { applyMaliExperimentalProfile() }
+                )
+                if (maliExperimentalPreferences.getBoolean("backup_exists", false)) {
+                    add(
+                        RunnableSetting(
+                            titleString = "Restaurar configurações anteriores",
+                            descriptionString = "Desfaz os valores alterados pelo teste Mali Experimental.",
+                            isRunnable = true
+                        ) { restoreMaliExperimentalProfile() }
+                    )
+                }
+            }
 
             add(IntSetting.RENDERER_RESOLUTION.key)
             add(IntSetting.RENDERER_VSYNC.key)
