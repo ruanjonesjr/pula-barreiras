@@ -70,6 +70,16 @@ class InputOverlayDrawableDpad(
     }
 
     fun updateStatus(event: MotionEvent, dpad_slide: Boolean): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (trackId == -1) return false
+            trackId = -1
+            upButtonState = false
+            downButtonState = false
+            leftButtonState = false
+            rightButtonState = false
+            return true
+        }
+
         val pointerIndex = event.actionIndex
         val xPosition = event.getX(pointerIndex).toInt()
         val yPosition = event.getY(pointerIndex).toInt()
