@@ -373,6 +373,9 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     override fun onPause() {
+        // Release the sustained-performance hint when the game screen leaves the foreground.
+        // Android can then return to its normal power policy; onResume re-enables it.
+        setSustainedGamePerformance(false)
         nfcReader.stopScanning()
         stopMotionSensorListener()
         super.onPause()
