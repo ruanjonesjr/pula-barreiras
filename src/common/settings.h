@@ -622,6 +622,9 @@ struct Values {
                                                             "accelerate_astc",
                                                             Category::RendererAdvanced};
 
+    // Maximum Vulkan presentation rate. 120 keeps the default uncapped on most displays.
+    SwitchableSetting<int, true> fps_limit{linkage, 120, 1, 120, "fps_limit", Category::RendererAdvanced};
+
     SwitchableSetting<FramePacingMode, true> frame_pacing_mode{linkage,
                                                                FramePacingMode::Target_Auto,
                                                                FramePacingMode::Target_Auto,
