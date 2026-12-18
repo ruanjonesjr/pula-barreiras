@@ -527,12 +527,9 @@ class SettingsFragmentPresenter(
 
     // TODO(crueter): sub-submenus?
     private fun applyGpuLowPreset() {
-        IntSetting.RENDERER_ACCURACY.setInt(0) // Fast
-        IntSetting.RENDERER_RESOLUTION.setInt(0) // 0.25x
-        IntSetting.RENDERER_SCALING_FILTER.setInt(0) // Nearest Neighbor
-        IntSetting.RENDERER_ANTI_ALIASING.setInt(0) // None
-        IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0) // Conservative
-        IntSetting.RENDERER_SAMPLE_SHADING.setInt(0) // Disabled
+        // Low is a performance-oriented balanced mode, not a visual-quality preset.
+        // Fast = 0, Low/Balanced = 1, Accurate = 2.
+        IntSetting.RENDERER_ACCURACY.setInt(1)
 
         if (NativeConfig.isPerGameConfigLoaded()) {
             NativeConfig.savePerGameConfig()
