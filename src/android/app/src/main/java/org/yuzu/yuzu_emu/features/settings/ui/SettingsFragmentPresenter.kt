@@ -525,41 +525,10 @@ class SettingsFragmentPresenter(
         }
     }
 
-    // TODO(crueter): sub-submenus?
-    private fun applyGpuLowPreset() {
-        // Low is a performance-oriented balanced mode, not a visual-quality preset.
-        // Fast = 0, Low/Balanced = 1, Accurate = 2.
-        IntSetting.RENDERER_ACCURACY.setInt(1)
-        IntSetting.RENDERER_RESOLUTION.setInt(3) // 1x, not 0.25x
-
-        if (NativeConfig.isPerGameConfigLoaded()) {
-            NativeConfig.savePerGameConfig()
-        } else {
-            NativeConfig.saveGlobalConfig()
-        }
-        settingsViewModel.setReloadListAndNotifyDataset(true)
-        Toast.makeText(context, R.string.gpu_low_preset_applied, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun addGpuLowPresetAction(sl: ArrayList<SettingsItem>) {
-        sl.add(
-            RunnableSetting(
-                titleId = R.string.gpu_low_preset,
-                descriptionId = R.string.gpu_low_preset_description,
-                isRunnable = !NativeLibrary.isRunning()
-            ) {
-                applyGpuLowPreset()
-            }
-        )
-    }
-
     private fun addGraphicsSettings(sl: ArrayList<SettingsItem>) {
         sl.apply {
             add(HeaderSetting(R.string.mali_gpu_profile))
             add(BooleanSetting.RENDERER_MALI_PROFILE.key)
-
-            add(HeaderSetting(R.string.gpu_low_preset_section))
-            addGpuLowPresetAction(this)
 
             add(IntSetting.RENDERER_RESOLUTION.key)
             add(IntSetting.RENDERER_VSYNC.key)
