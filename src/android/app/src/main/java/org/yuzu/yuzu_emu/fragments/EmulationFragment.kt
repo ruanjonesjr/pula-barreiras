@@ -1302,6 +1302,16 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 units = "%",
             )
 
+            // Independent FPS presentation cap; does not change emulation speed percentage.
+            quickSettings.addSliderSetting(
+                R.string.fps_limit,
+                container,
+                IntSetting.FPS_LIMIT,
+                minValue = 1,
+                maxValue = 120,
+                units = " FPS",
+            )
+
             quickSettings.addBooleanSetting(
                 R.string.use_docked_mode,
                 container,
