@@ -558,6 +558,8 @@
     <string name="frame_limit_enable_description">Limits emulation speed to a specified percentage of normal speed.</string>
     <string name="frame_limit_slider">Limit speed percent</string>
     <string name="frame_limit_slider_description">Specifies the percentage to limit emulation speed. 100% is the normal speed. Values higher or lower will increase or decrease the speed limit.</string>
+    <string name="fps_limit">Maximum FPS</string>
+    <string name="fps_limit_description">Caps Vulkan presentation from 1 to 120 frames per second.</string>
     <string name="turbo_speed_limit">Turbo speed</string>
     <string name="turbo_speed_limit_description">When Turbo Mode is enabled, emulation will run at this speed.</string>
     <string name="slow_speed_limit">Slow speed</string>
