@@ -383,12 +383,12 @@ void PresentManager::SetImageCount() {
     image_count = std::min<size_t>(swapchain.GetImageCount(), MAX_FRAMES_IN_FLIGHT);
 #endif
 #ifdef __ANDROID__
-    // Keep fewer intermediate render targets alive on Mali. This reduces the
-    // presentation queue's memory footprint and prevents deep frame queuing.
-    // Respect the swapchain's minimum image count; never allocate fewer images
-    // than the platform requires.
+    // Keep the Mali presentation pipeline shallow in the lightweight profile.
+    // Two intermediate targets reduce retained render-target memory and limit
+    // queued frames competing for RAM on low-memory mobile devices. The
+    // swapchain itself keeps its platform-required image count.
     if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
-        image_count = std::min<size_t>(image_count, 3);
+        image_count = std::min<size_t>(image_count, 2);
     }
 #endif
     swapchain_image_count = swapchain.GetImageCount();
