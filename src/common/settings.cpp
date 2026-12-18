@@ -375,15 +375,9 @@ void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info)
 }
 
 void UpdateRescalingInfo() {
-#ifdef __ANDROID__
-    // Keep the Mali profile at quarter resolution regardless of the normal
-    // graphics preset. The user's normal resolution remains stored unchanged.
-    const auto setup = values.mali_performance_profile.GetValue()
-                           ? ResolutionSetup::Res1_4X
-                           : values.resolution_setup.GetValue();
-#else
+    // Never override the user's graphics resolution for a GPU vendor/profile.
+    // Quarter/half resolution is used only when explicitly selected in settings.
     const auto setup = values.resolution_setup.GetValue();
-#endif
     auto& info = values.resolution_info;
     TranslateResolutionInfo(setup, info);
 }
