@@ -49,6 +49,17 @@ object DirectoryInitialization {
     private fun migrateSettings() {
         val preferences = PreferenceManager.getDefaultSharedPreferences(YuzuApplication.appContext)
         var saveConfig = false
+
+        // One-time cleanup for older GPU Low presets that forced 0.25x resolution.
+        // Keep the user's resolution choice after this migration.
+        val gpuLowResolutionMigrationKey = "GpuLowResolutionMigrationV1"
+        if (!preferences.getBoolean(gpuLowResolutionMigrationKey, false)) {
+            if (IntSetting.RENDERER_RESOLUTION.getInt(true) == 0) {
+                IntSetting.RENDERER_RESOLUTION.setInt(3) // 1x (native)
+                saveConfig = true
+            }
+            preferences.edit().putBoolean(gpuLowResolutionMigrationKey, true).apply()
+        }
         val theme = preferences.migratePreference<Int>(Settings.PREF_THEME)
         if (theme != null) {
             IntSetting.THEME.setInt(theme)
