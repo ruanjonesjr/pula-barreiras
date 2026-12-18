@@ -537,7 +537,29 @@ class SettingsFragmentPresenter(
         BooleanSetting.SYNC_MEMORY_OPERATIONS.key,
         BooleanSetting.RENDERER_REACTIVE_FLUSHING.key,
         BooleanSetting.ENABLE_BUFFER_HISTORY.key,
-        BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key
+        BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key,
+        BooleanSetting.RENDERER_FORCE_MAX_CLOCK.key,
+        BooleanSetting.RENDERER_FRAME_GEN.key,
+        BooleanSetting.RENDERER_DEBUG.key,
+        BooleanSetting.GPU_LOG_VULKAN_CALLS.key,
+        BooleanSetting.GPU_LOG_MEMORY_TRACKING.key,
+        BooleanSetting.GPU_LOG_DRIVER_DEBUG.key,
+        BooleanSetting.GPU_LOG_SHADER_DUMPS.key,
+        BooleanSetting.DUMP_GUEST_SHADERS.key,
+        BooleanSetting.DUMP_MACROS.key,
+        BooleanSetting.RENDERER_SAMPLE_SHADING.key
+    )
+
+    // Conservative values that reduce optional GPU work without changing the
+    // Vulkan backend, game resolution, or essential emulation accuracy.
+    private val maliExperimentalIntValues = mapOf(
+        IntSetting.RENDERER_ACCURACY.key to 0,       // Low
+        IntSetting.DMA_ACCURACY.key to 0,            // Default
+        IntSetting.RENDERER_VRAM_USAGE_MODE.key to 0,// Conservative
+        IntSetting.RENDERER_ANTI_ALIASING.key to 0,  // None
+        IntSetting.RENDERER_SAMPLE_SHADING.key to 0, // Disabled
+        IntSetting.MAX_ANISOTROPY.key to 1,          // Default
+        IntSetting.GPU_FENCE_BEHAVIOR.key to 0       // Default
     )
 
     private fun applyMaliExperimentalProfile() {
@@ -545,6 +567,9 @@ class SettingsFragmentPresenter(
             val backup = maliExperimentalPreferences.edit()
             for (key in maliExperimentalBooleanKeys) {
                 backup.putBoolean("old_$key", NativeConfig.getBoolean(key, true))
+            }
+            for (key in maliExperimentalIntValues.keys) {
+                backup.putInt("old_int_$key", NativeConfig.getInt(key, true))
             }
             backup.putBoolean("backup_exists", true)
             if (!backup.commit()) {
@@ -561,8 +586,21 @@ class SettingsFragmentPresenter(
         NativeConfig.setBoolean(BooleanSetting.RENDERER_REACTIVE_FLUSHING.key, false)
         NativeConfig.setBoolean(BooleanSetting.ENABLE_BUFFER_HISTORY.key, false)
         NativeConfig.setBoolean(BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key, true)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_FORCE_MAX_CLOCK.key, false)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_FRAME_GEN.key, false)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_DEBUG.key, false)
+        NativeConfig.setBoolean(BooleanSetting.GPU_LOG_VULKAN_CALLS.key, false)
+        NativeConfig.setBoolean(BooleanSetting.GPU_LOG_MEMORY_TRACKING.key, false)
+        NativeConfig.setBoolean(BooleanSetting.GPU_LOG_DRIVER_DEBUG.key, false)
+        NativeConfig.setBoolean(BooleanSetting.GPU_LOG_SHADER_DUMPS.key, false)
+        NativeConfig.setBoolean(BooleanSetting.DUMP_GUEST_SHADERS.key, false)
+        NativeConfig.setBoolean(BooleanSetting.DUMP_MACROS.key, false)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_SAMPLE_SHADING.key, false)
+        for ((key, value) in maliExperimentalIntValues) {
+            NativeConfig.setInt(key, value)
+        }
         NativeConfig.saveGlobalConfig()
-        Toast.makeText(context, "Mali Experimental ativado. Cache de shaders mantido.", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, "Mali leve ativado: Vulkan mantido, efeitos extras e logs desativados.", Toast.LENGTH_LONG).show()
         settingsViewModel.setReloadListAndNotifyDataset(true)
     }
 
@@ -570,6 +608,9 @@ class SettingsFragmentPresenter(
         if (!maliExperimentalPreferences.getBoolean("backup_exists", false)) return
         for (key in maliExperimentalBooleanKeys) {
             NativeConfig.setBoolean(key, maliExperimentalPreferences.getBoolean("old_$key", false))
+        }
+        for (key in maliExperimentalIntValues.keys) {
+            NativeConfig.setInt(key, maliExperimentalPreferences.getInt("old_int_$key", 0))
         }
         NativeConfig.saveGlobalConfig()
         maliExperimentalPreferences.edit().clear().apply()
