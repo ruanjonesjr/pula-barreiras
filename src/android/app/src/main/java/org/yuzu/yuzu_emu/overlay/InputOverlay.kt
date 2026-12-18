@@ -368,6 +368,18 @@ class InputOverlay(context: Context, attrs: AttributeSet?) :
             return true
         }
 
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (BooleanSetting.TOUCHSCREEN.getBoolean()) {
+                for (i in 0 until event.pointerCount) {
+                    val pointerId = event.getPointerId(i)
+                    if (!isTouchInputConsumed(pointerId)) {
+                        NativeInput.onTouchReleased(pointerId)
+                    }
+                }
+            }
+            return true
+        }
+
         val pointerIndex = event.actionIndex
         val xPosition = event.getX(pointerIndex).toInt()
         val yPosition = event.getY(pointerIndex).toInt()
