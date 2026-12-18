@@ -330,7 +330,16 @@ void PresentManager::WaitPresent() {
 void PresentManager::PresentThread(std::stop_token token) {
     Common::SetCurrentThreadName("VulkanPresent");
     Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
+#ifdef __ANDROID__
+    // Match the Mali scheduler policy used by VulkanWorker: avoid pinning the
+    // presentation thread to big/performance cores on low-power Mali devices.
+    // Android's scheduler can place it according to the actual frame workload.
+    if (!(device.IsArmMali() && Settings::values.mali_performance_profile.GetValue())) {
+        Common::SetCurrentThreadToPerformanceCores();
+    }
+#else
     Common::SetCurrentThreadToPerformanceCores();
+#endif
     while (!token.stop_requested()) {
         std::unique_lock lock{queue_mutex};
         // Wait for presentation frames
@@ -372,6 +381,15 @@ void PresentManager::SetImageCount() {
                            MAX_FRAMES_IN_FLIGHT);
 #else
     image_count = std::min<size_t>(swapchain.GetImageCount(), MAX_FRAMES_IN_FLIGHT);
+#endif
+#ifdef __ANDROID__
+    // Keep fewer intermediate render targets alive on Mali. This reduces the
+    // presentation queue's memory footprint and prevents deep frame queuing.
+    // Respect the swapchain's minimum image count; never allocate fewer images
+    // than the platform requires.
+    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
+        image_count = std::min<size_t>(image_count, 3);
+    }
 #endif
     swapchain_image_count = swapchain.GetImageCount();
     swapchain_image_format = swapchain.GetImageFormat();
