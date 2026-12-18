@@ -530,6 +530,7 @@ class SettingsFragmentPresenter(
         // Low is a performance-oriented balanced mode, not a visual-quality preset.
         // Fast = 0, Low/Balanced = 1, Accurate = 2.
         IntSetting.RENDERER_ACCURACY.setInt(1)
+        IntSetting.RENDERER_RESOLUTION.setInt(3) // 1x, not 0.25x
 
         if (NativeConfig.isPerGameConfigLoaded()) {
             NativeConfig.savePerGameConfig()
