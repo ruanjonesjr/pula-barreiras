@@ -206,6 +206,16 @@ abstract class SettingsItem(
             )
             put(
                 SliderSetting(
+                    IntSetting.FPS_LIMIT,
+                    titleString = "FPS máximo (Vulkan)",
+                    descriptionString = "Limita a taxa de apresentação do Vulkan entre 1 e 120 quadros por segundo.",
+                    min = 1,
+                    max = 120,
+                    units = " FPS"
+                )
+            )
+            put(
+                SliderSetting(
                     ShortSetting.RENDERER_SPEED_LIMIT,
                     titleId = R.string.frame_limit_slider,
                     descriptionId = R.string.frame_limit_slider_description,
