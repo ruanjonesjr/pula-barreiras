@@ -563,19 +563,23 @@ class SettingsFragmentPresenter(
     )
 
     private fun applyMaliExperimentalProfile() {
-        if (!maliExperimentalPreferences.getBoolean("backup_exists", false)) {
-            val backup = maliExperimentalPreferences.edit()
-            for (key in maliExperimentalBooleanKeys) {
+        // Also migrate backups created by the earlier Mali preset version:
+        // preserve each newly managed setting before changing it.
+        val backup = maliExperimentalPreferences.edit()
+        for (key in maliExperimentalBooleanKeys) {
+            if (!maliExperimentalPreferences.contains("old_$key")) {
                 backup.putBoolean("old_$key", NativeConfig.getBoolean(key, true))
             }
-            for (key in maliExperimentalIntValues.keys) {
+        }
+        for (key in maliExperimentalIntValues.keys) {
+            if (!maliExperimentalPreferences.contains("old_int_$key")) {
                 backup.putInt("old_int_$key", NativeConfig.getInt(key, true))
             }
-            backup.putBoolean("backup_exists", true)
-            if (!backup.commit()) {
-                Toast.makeText(context, "Não foi possível salvar o backup das configurações.", Toast.LENGTH_LONG).show()
-                return
-            }
+        }
+        backup.putBoolean("backup_exists", true)
+        if (!backup.commit()) {
+            Toast.makeText(context, "Não foi possível salvar o backup das configurações.", Toast.LENGTH_LONG).show()
+            return
         }
 
         NativeConfig.setBoolean(BooleanSetting.RENDERER_MALI_PROFILE.key, true)
@@ -626,7 +630,7 @@ class SettingsFragmentPresenter(
                 add(
                     RunnableSetting(
                         titleString = "Ativar Mali Experimental",
-                        descriptionString = "Teste agressivo separado: shaders assíncronos, GPU assíncrona e buffers otimizados. Mantém o cache de shaders ligado e não altera a resolução.",
+                        descriptionString = "Perfil Mali leve: Vulkan e cache de shaders mantidos; desativa efeitos extras, frame generation, logs e clock forçado; usa VRAM conservadora. Não muda resolução nem remove funções essenciais.",
                         isRunnable = true
                     ) { applyMaliExperimentalProfile() }
                 )
