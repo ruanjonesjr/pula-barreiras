@@ -559,7 +559,6 @@ class SettingsFragmentPresenter(
         sl.apply {
             add(HeaderSetting(R.string.mali_gpu_profile))
             add(BooleanSetting.RENDERER_MALI_PROFILE.key)
-            addGpuLowPresetAction(this)
 
             add(HeaderSetting(R.string.gpu_low_preset_section))
             addGpuLowPresetAction(this)
