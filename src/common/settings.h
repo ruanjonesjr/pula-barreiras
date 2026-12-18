@@ -408,13 +408,9 @@ struct Values {
     // Graphics Settings
     ResolutionScalingInfo resolution_info{};
     SwitchableSetting<ResolutionSetup> resolution_setup{linkage,
-#ifdef __ANDROID__
-                                                        // Default to quarter-resolution on Android to reduce
-                                                        // fragment and render-target workload on mobile GPUs.
-                                                        ResolutionSetup::Res1_4X,
-#else
+                                                        // Keep native resolution by default on every platform.
+                                                        // Lower resolutions must be explicitly selected by the user.
                                                         ResolutionSetup::Res1X,
-#endif
                                                         "resolution_setup", Category::Renderer};
 
     SwitchableSetting<VSyncMode, true> vsync_mode{linkage,
