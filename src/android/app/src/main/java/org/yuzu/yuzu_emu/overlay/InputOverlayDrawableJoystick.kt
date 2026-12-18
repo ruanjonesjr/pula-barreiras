@@ -112,6 +112,20 @@ class InputOverlayDrawableJoystick(
     }
 
     fun updateStatus(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (trackId == -1) return false
+            pressedState = false
+            xAxis = 0.0f
+            yAxis = 0.0f
+            outerBitmap.alpha = opacity
+            boundsBoxBitmap.alpha = 0
+            virtBounds = Rect(origBounds)
+            bounds = Rect(origBounds)
+            setInnerBounds()
+            trackId = -1
+            return true
+        }
+
         val pointerIndex = event.actionIndex
         val xPosition = event.getX(pointerIndex).toInt()
         val yPosition = event.getY(pointerIndex).toInt()
