@@ -378,23 +378,6 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             Log.warning("[EmulationFragment] Failed to load Freedreno config: ${e.message}")
         }
 
-        // Apply the automatic Android game-performance profile after the selected game config
-        // is loaded and before the Vulkan renderer is created. The native Mali profile is gated
-        // by Vulkan device detection, so it only changes scheduling on actual ARM Mali GPUs.
-        // Low-cost rendering options are runtime-only and are not written back to user configs.
-        runCatching {
-            BooleanSetting.RENDERER_MALI_PROFILE.setBoolean(true)
-            IntSetting.RENDERER_ACCURACY.setInt(0) // Fast
-            IntSetting.RENDERER_RESOLUTION.setInt(0) // 0.25x
-            IntSetting.RENDERER_SCALING_FILTER.setInt(0) // Nearest Neighbor
-            IntSetting.RENDERER_ANTI_ALIASING.setInt(0) // None
-            IntSetting.RENDERER_VRAM_USAGE_MODE.setInt(0) // Conservative
-            IntSetting.RENDERER_SAMPLE_SHADING.setInt(0) // Disabled
-            Log.info("[GamePerformance] Automatic low-cost Android profile applied (0.25x, no AA)")
-        }.onFailure { error ->
-            Log.warning("[GamePerformance] Could not apply automatic profile: ${error.message}")
-        }
-
         emulationState = EmulationState(game!!.path) {
             return@EmulationState driverViewModel.isInteractionAllowed.value &&
                 !isStoppingForRomSwap
