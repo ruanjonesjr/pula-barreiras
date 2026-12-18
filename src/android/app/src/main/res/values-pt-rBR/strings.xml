@@ -389,6 +389,8 @@
     <string name="frame_limit_enable_description">Limita a velocidade da emulação a uma porcentagem específica da velocidade normal.</string>
     <string name="frame_limit_slider">Porcentagem do limite de velocidade</string>
     <string name="frame_limit_slider_description">Especifica a porcentagem para limitar a velocidade de emulação. 100% é o normal. Valores mais altos ou mais baixos irão aumentar ou diminuir o limite de velocidade.</string>
+    <string name="fps_limit">Limite máximo de FPS</string>
+    <string name="fps_limit_description">Limita a apresentação Vulkan de 1 a 120 quadros por segundo.</string>
     <string name="cpu_backend">Backend da CPU</string>
     <string name="cpu_accuracy">Precisão da CPU</string>
     <string name="value_with_units">%1$s%2$s</string>
