@@ -770,13 +770,22 @@ void PipelineCache::QueueVulkanPipelineCacheFlush() {
     if (!use_vulkan_pipeline_cache || vulkan_pipeline_cache_filename.empty()) {
         return;
     }
-    if (++pipelines_since_flush < VULKAN_CACHE_FLUSH_PIPELINES) {
+    // Mali mobile CPUs and shared storage benefit from less frequent cache
+    // serialization during gameplay. Keep the normal Android/desktop policy
+    // unchanged and allow the in-memory cache to absorb more pipeline additions.
+    const bool mali_profile =
+        device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
+    const size_t flush_pipeline_threshold =
+        mali_profile ? 768 : VULKAN_CACHE_FLUSH_PIPELINES;
+    const size_t flush_min_seconds =
+        mali_profile ? 180 : VULKAN_CACHE_FLUSH_MIN_SECONDS;
+    if (++pipelines_since_flush < flush_pipeline_threshold) {
         return;
     }
     const auto now = std::chrono::steady_clock::now();
     const auto megabytes = last_cache_size.load(std::memory_order_relaxed) / (1024 * 1024);
     const std::chrono::seconds interval{
-        std::max<size_t>(VULKAN_CACHE_FLUSH_MIN_SECONDS, megabytes)};
+        std::max<size_t>(flush_min_seconds, megabytes)};
     if (last_flush.time_since_epoch().count() != 0 && now - last_flush < interval) {
         return;
     }
