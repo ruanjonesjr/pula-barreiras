@@ -584,13 +584,13 @@ class SettingsFragmentPresenter(
         }
 
         NativeConfig.setBoolean(BooleanSetting.RENDERER_MALI_PROFILE.key, true)
-        NativeConfig.setBoolean(BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.key, false)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.key, true)
         NativeConfig.setBoolean(BooleanSetting.RENDERER_ASYNCHRONOUS_GPU_EMULATION.key, false)
-        NativeConfig.setBoolean(BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.key, false)
+        NativeConfig.setBoolean(BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.key, true)
         NativeConfig.setBoolean(BooleanSetting.SYNC_MEMORY_OPERATIONS.key, false)
         NativeConfig.setBoolean(BooleanSetting.RENDERER_REACTIVE_FLUSHING.key, false)
         NativeConfig.setBoolean(BooleanSetting.ENABLE_BUFFER_HISTORY.key, false)
-        NativeConfig.setBoolean(BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key, false)
+        NativeConfig.setBoolean(BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key, true)
         NativeConfig.setBoolean(BooleanSetting.RENDERER_FORCE_MAX_CLOCK.key, false)
         NativeConfig.setBoolean(BooleanSetting.RENDERER_FRAME_GEN.key, false)
         NativeConfig.setBoolean(BooleanSetting.RENDERER_DEBUG.key, false)
@@ -631,7 +631,7 @@ class SettingsFragmentPresenter(
                 add(
                     RunnableSetting(
                         titleString = "Ativar Mali EXTREMO",
-                        descriptionString = "Perfil experimental agressivo para Mali: desativa shaders assíncronos, emulação GPU assíncrona, cache de shaders em disco, buffers otimizados, efeitos extras, frame generation e logs. Pode causar travamentos, stutter, falhas gráficas ou impedir alguns jogos de iniciar. Vulkan continua ativo.",
+                        descriptionString = "Perfil experimental agressivo para Mali: mantém compilação assíncrona de shaders, cache em disco e buffers otimizados; desativa emulação GPU assíncrona, sincronizações e efeitos extras, frame generation e logs. Pode causar falhas gráficas ou impedir alguns jogos de iniciar. Vulkan continua ativo.",
                         isRunnable = true
                     ) { applyMaliExperimentalProfile() }
                 )
