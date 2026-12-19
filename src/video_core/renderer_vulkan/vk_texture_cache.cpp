@@ -1947,7 +1947,11 @@ void TextureCacheRuntime::TickFrame() {
     // but return their memory sooner on Mali phones with a shared RAM budget.
     const bool mali_profile =
         device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
-    const u32 max_unused_scratch_frames = mali_profile ? 16 : 60;
+    // Mali phones share system RAM with the GPU. Retain fewer idle MSAA scratch
+    // images in the lightweight profile so transient render targets return to the
+    // Android memory budget sooner. Keep a short reuse window to avoid reallocating
+    // the same scratch images every frame during normal gameplay.
+    const u32 max_unused_scratch_frames = mali_profile ? 8 : 60;
     std::erase_if(msaa_scratch_images, [this, max_unused_scratch_frames](MsaaScratchImage& scratch) {
         if (!scheduler.IsFree(scratch.tick)) {
             scratch.unused_frames = 0;
