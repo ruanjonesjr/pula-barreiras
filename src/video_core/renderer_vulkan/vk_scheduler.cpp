@@ -295,12 +295,11 @@ bool Scheduler::UpdateDescriptorBufferChunk(u32 descriptor_chunk) {
 void Scheduler::WorkerThread(std::stop_token stop_token) {
     Common::SetCurrentThreadName("VulkanWorker");
 #ifdef __ANDROID__
-    // Mali devices often have a small thermal/power budget. Do not pin the
-    // Vulkan submission worker to the performance cores or create an ADPF
-    // render-performance hint: let Android's scheduler place it according to
-    // actual load. Keep display priority so command submission is not starved.
-    // This reduces forced big-core residency without disabling Vulkan work.
-    if (!(device.IsArmMali() && Settings::values.mali_performance_profile.GetValue())) {
+    // The explicit Mali performance profile opts into faster CPU command
+    // submission. Pin only this Vulkan worker to performance cores; Android
+    // still controls frequencies and thermal limits. The default profile
+    // keeps the platform's normal scheduler placement.
+    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
         Common::SetCurrentThreadToPerformanceCores();
     }
     Common::SetCurrentThreadPriority(Common::ThreadPriority::High);
