@@ -871,6 +871,17 @@ jboolean JNICALL Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_supportsCustomDri
 #endif
 }
 
+jboolean JNICALL Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_isAdrenoGpuNative(
+    JNIEnv* env, jobject instance) {
+#ifdef ARCHITECTURE_arm64
+    // KGSL is the Qualcomm Adreno kernel interface. Mali kbase is deliberately
+    // excluded so Mali devices never enter the Freedreno configuration path.
+    return CheckKgslPresent();
+#else
+    return false;
+#endif
+}
+
 jobjectArray Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_getSystemDriverInfo(
     JNIEnv* env, jobject j_obj, jobject j_surf, jstring j_hook_lib_dir) {
 #ifdef ARCHITECTURE_arm64
