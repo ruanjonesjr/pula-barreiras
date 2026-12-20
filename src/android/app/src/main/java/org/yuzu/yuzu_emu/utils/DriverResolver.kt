@@ -50,6 +50,7 @@ object DriverResolver {
 
     // Driver repository paths - (from DriverFetcherFragment) might extract these to a config file later
     private val repositories = listOf(
+        "bmdhacks/malisx2",
         "MrPurple666/purple-turnip",
         "crueter/GameHub-8Elite-Drivers",
         "K11MCH1/AdrenoToolsDrivers",
