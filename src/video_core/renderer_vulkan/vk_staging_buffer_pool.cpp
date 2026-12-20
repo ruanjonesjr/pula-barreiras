@@ -43,13 +43,13 @@ constexpr VkDeviceSize MAX_STREAM_BUFFER_SIZE = 256_MiB;
 size_t GetStreamBufferSize(const Device& device) {
     if (!device.HasDebuggingToolAttached()) {
 #ifdef __ANDROID__
-        // Mali phones share system RAM between the CPU and GPU. Keep the
-        // persistent upload stream compact on unified-memory Mali phones. A 32 MiB
-        // ring lowers the always-resident host-visible allocation; oversized or busy
-        // uploads transparently fall back to the reusable staging-buffer cache.
+        // Mali phones share system RAM between the CPU and GPU, but a very small
+        // upload ring forces frequent fallback allocations when the 16 sync regions
+        // are busy. Use a middle ground: 64 MiB gives each region 4 MiB, reducing
+        // staging-buffer churn without restoring the desktop-sized 256 MiB ring.
         if (device.IsArmMali() &&
             Settings::values.mali_performance_profile.GetValue()) {
-            return 32_MiB;
+            return 64_MiB;
         }
 #endif
         return MAX_STREAM_BUFFER_SIZE;
