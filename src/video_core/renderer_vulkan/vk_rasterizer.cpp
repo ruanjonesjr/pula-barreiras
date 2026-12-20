@@ -366,6 +366,23 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
         const u32 num_instances{instance_count};
         const DrawParams draw_params{MakeDrawParams(draw_state, num_instances, is_indexed)};
 
+        // Experimental Mali-only culling: avoid submitting degenerate point/line draws.
+        // Keep the threshold below one triangle so normal triangle-based geometry, depth
+        // prepasses, and indexed shadow meshes are not discarded by this heuristic.
+        if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue() &&
+            draw_params.num_vertices > 0 && draw_params.num_vertices <= 2) {
+            if (GPU::Logging::IsActive() &&
+                Settings::values.gpu_log_vulkan_calls.GetValue()) {
+                GPU::Logging::GPULogger::GetInstance().LogVulkanCall(
+                    is_indexed ? "vkCmdDrawIndexed (Mali tiny-draw skipped)"
+                               : "vkCmdDraw (Mali tiny-draw skipped)",
+                    std::format("vertices={}, instances={}", draw_params.num_vertices,
+                                draw_params.num_instances),
+                    VK_SUCCESS);
+            }
+            return;
+        }
+
         const auto record_draw = [this](const DrawParams& params) {
             scheduler.Record([params](vk::CommandBuffer cmdbuf) {
                 if (params.is_indexed) {
