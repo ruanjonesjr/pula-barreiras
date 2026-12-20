@@ -51,7 +51,11 @@ class DriverFetcherFragment : Fragment() {
         get() = parseAdrenoModel()
 
     private val recommendedDriver: String
-        get() = driverMap.firstOrNull { adrenoModel in it.first }?.second ?: "Unsupported"
+        get() = when {
+            gpuModel?.contains("Mali-G57", ignoreCase = true) == true ->
+                "malisx2 0.7.2 (experimental; check kbase r40p0+)"
+            else -> driverMap.firstOrNull { adrenoModel in it.first }?.second ?: "Unsupported"
+        }
 
     enum class SortMode {
         Default, PublishTime,
@@ -66,11 +70,12 @@ class DriverFetcherFragment : Fragment() {
     )
 
     private val repoList: List<DriverRepo> = listOf(
-        DriverRepo("Mr. Purple Turnip", "MrPurple666/purple-turnip", 0),
-        DriverRepo("GameHub Adreno 8xx", "crueter/GameHub-8Elite-Drivers", 1),
-        DriverRepo("KIMCHI Turnip", "K11MCH1/AdrenoToolsDrivers", 2, true, SortMode.PublishTime),
-        DriverRepo("Weab-Chan Freedreno", "Weab-chan/freedreno_turnip-CI", 3),
-        DriverRepo("Whitebelyash Turnip", "whitebelyash/freedreno_turnip-CI", sort=4, false, SortMode.PublishTime),
+        DriverRepo("malisx2 (Mali experimental)", "bmdhacks/malisx2", 0, false, SortMode.PublishTime),
+        DriverRepo("Mr. Purple Turnip", "MrPurple666/purple-turnip", 1),
+        DriverRepo("GameHub Adreno 8xx", "crueter/GameHub-8Elite-Drivers", 2),
+        DriverRepo("KIMCHI Turnip", "K11MCH1/AdrenoToolsDrivers", 3, true, SortMode.PublishTime),
+        DriverRepo("Weab-Chan Freedreno", "Weab-chan/freedreno_turnip-CI", 4),
+        DriverRepo("Whitebelyash Turnip", "whitebelyash/freedreno_turnip-CI", sort=5, false, SortMode.PublishTime),
     )
 
     private val driverMap = listOf(
