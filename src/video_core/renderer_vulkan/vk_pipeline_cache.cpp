@@ -69,8 +69,8 @@ constexpr u32 CACHE_VERSION = 19;
 // On Android, avoid serializing the Vulkan pipeline cache too frequently
 // during gameplay. This trades a modestly larger in-memory cache for fewer
 // background disk writes and less periodic CPU/I/O contention.
-constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 512;
-constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 120;
+constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 1024;
+constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 240;
 #else
 constexpr size_t VULKAN_CACHE_FLUSH_PIPELINES = 128;
 constexpr size_t VULKAN_CACHE_FLUSH_MIN_SECONDS = 30;
