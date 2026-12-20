@@ -82,7 +82,6 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
         ThemeHelper.ThemeChangeListener(this)
         ThemeHelper.setTheme(this)
         super.onCreate(savedInstanceState)
-        NativeLibrary.initMultiplayer()
 
         binding = ActivityMainBinding.inflate(layoutInflater)
 
@@ -295,6 +294,9 @@ class MainActivity : AppCompatActivity(), ThemeProvider {
 
 
     fun displayMultiplayerDialog() {
+        // Keep online multiplayer networking out of the normal app/game startup path.
+        // Initialize it only when the user explicitly opens the multiplayer screen.
+        NativeLibrary.initMultiplayer()
         val dialog = NetPlayDialog(this)
         dialog.show()
     }
