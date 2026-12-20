@@ -587,7 +587,8 @@ class SettingsFragmentPresenter(
         NativeConfig.setBoolean(BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.key, true)
         NativeConfig.setBoolean(BooleanSetting.RENDERER_ASYNCHRONOUS_GPU_EMULATION.key, false)
         NativeConfig.setBoolean(BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.key, true)
-        NativeConfig.setBoolean(BooleanSetting.SYNC_MEMORY_OPERATIONS.key, false)
+        // Keep guest-memory synchronization enabled for game-start and rendering correctness.
+        NativeConfig.setBoolean(BooleanSetting.SYNC_MEMORY_OPERATIONS.key, true)
         NativeConfig.setBoolean(BooleanSetting.RENDERER_REACTIVE_FLUSHING.key, false)
         NativeConfig.setBoolean(BooleanSetting.ENABLE_BUFFER_HISTORY.key, false)
         NativeConfig.setBoolean(BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key, true)
