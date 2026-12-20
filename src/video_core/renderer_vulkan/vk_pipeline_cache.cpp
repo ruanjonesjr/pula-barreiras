@@ -382,7 +382,7 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
 #ifdef __ANDROID__
     if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
         LOG_INFO(Render_Vulkan,
-                 "ARM Mali performance profile enabled for {} (up to two background pipeline workers)",
+                 "ARM Mali performance profile enabled for {} (one background pipeline worker)",
                  device.GetModelName());
     }
 #endif
