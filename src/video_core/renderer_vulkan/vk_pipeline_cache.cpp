@@ -316,12 +316,13 @@ size_t GetTotalPipelineWorkers(const Device& device) {
     const size_t max_core_threads =
         std::max<size_t>(static_cast<size_t>(std::thread::hardware_concurrency()), 2ULL) - 1ULL;
 #ifdef __ANDROID__
-    // Mali mobile drivers share CPU and memory bandwidth with the emulator.
-    // Use a small, bounded pair of background workers: one worker can leave a
-    // long pipeline queue behind and cause new pipelines to compile on demand
-    // during gameplay, while an unrestricted pool can starve emulation threads.
+    // Mali phones with only a small number of high-performance CPU cores need
+    // those cores for guest ARM translation and Vulkan command submission.
+    // Keep pipeline compilation to one background worker in the Mali profile:
+    // this limits CPU contention during gameplay at the cost of slower cache
+    // warm-up when a title is first launched.
     if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
-        return std::min<size_t>(max_core_threads, 2ULL);
+        return std::min<size_t>(max_core_threads, 1ULL);
     }
     const int configured = AndroidSettings::values.pipeline_worker_count.GetValue();
     // Keep Android shader compilation parallel but bounded. Large worker pools can
