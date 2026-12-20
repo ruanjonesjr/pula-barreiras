@@ -208,6 +208,10 @@ object GpuDriverHelper {
 
     external fun supportsCustomDriverLoading(): Boolean
 
+    // KGSL is specific to Qualcomm Adreno; Mali kbase support must not be
+    // mistaken for Adreno when loading Freedreno per-game configuration.
+    external fun isAdrenoGpuNative(): Boolean
+
     external fun getSystemDriverInfo(
         surface: Surface = Surface(SurfaceTexture(true)),
         hookLibPath: String = GpuDriverHelper.hookLibPath!!
@@ -220,7 +224,7 @@ object GpuDriverHelper {
 
     fun isAdrenoGpu(): Boolean {
         return try {
-            supportsCustomDriverLoading()
+            isAdrenoGpuNative()
         } catch (e: Exception) {
             false
         }
