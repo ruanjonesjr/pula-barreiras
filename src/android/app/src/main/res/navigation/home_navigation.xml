@@ -11,11 +11,7 @@
         android:label="PlatformGamesFragment" />
         <action
             android:id="@+id/action_gamesFragment_to_homeSettingsFragment"
-            app:destination="@id/homeSettingsFragment"
-            app:enterAnim="@anim/nav_default_enter_anim"
-            app:exitAnim="@anim/nav_default_exit_anim"
-            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
-            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+            app:destination="@id/homeSettingsFragment" />
 
     <fragment
         android:id="@+id/homeSettingsFragment"
