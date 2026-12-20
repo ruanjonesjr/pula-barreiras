@@ -407,14 +407,9 @@ struct Values {
 
     // Graphics Settings
     ResolutionScalingInfo resolution_info{};
-    SwitchableSetting<ResolutionSetup> resolution_setup{linkage,
-#ifdef __ANDROID__
-                                                        // Eden Lite starts at one-quarter internal resolution to
-                                                        // reduce Mali GPU pixel workload on lower-power phones.
-                                                        ResolutionSetup::Res1_4X,
-#else
-                                                        ResolutionSetup::Res1X,
-#endif
+    // Start at native resolution on every platform. Lower scales remain user-selectable;
+    // do not force Android users into the 1/4x preset at first launch.
+    SwitchableSetting<ResolutionSetup> resolution_setup{linkage, ResolutionSetup::Res1X,
                                                         "resolution_setup", Category::Renderer};
 
     SwitchableSetting<VSyncMode, true> vsync_mode{linkage,
