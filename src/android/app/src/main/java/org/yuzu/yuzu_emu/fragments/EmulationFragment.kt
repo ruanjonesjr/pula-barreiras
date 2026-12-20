@@ -2524,7 +2524,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
          */
         private fun runGameWithMaliLiteProfile(programIndex: Int, isActivityRecreated: Boolean) {
             val isMali = runCatching {
-                gpuModel.contains("Mali", ignoreCase = true) && !GpuDriverHelper.isAdrenoGpu()
+                NativeLibrary.getGpuModel().orEmpty().contains("Mali", ignoreCase = true) && !GpuDriverHelper.isAdrenoGpu()
             }.getOrDefault(false)
 
             if (!isMali) {
