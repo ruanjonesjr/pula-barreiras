@@ -1158,15 +1158,14 @@ void RasterizerVulkan::LoadDiskResources(u64 title_id, std::stop_token stop_load
 
 void RasterizerVulkan::FlushWork() {
 #ifdef __ANDROID__
-    // Avoid waking the Mali command worker for every couple of draws. Small dispatch
-    // intervals add CPU scheduling overhead on mobile; use a moderate chunk and let the
-    // scheduler accumulate work before submitting it.
+    // Reduce command-worker wakeups on Mali. The scheduler still dispatches early
+    // automatically when its command chunk fills, so batching draw checks does not
+    // risk overflowing the command buffer or delaying required synchronization.
     const bool mali_profile =
         device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
-    // Keep Mali dispatch responsive: large dispatch intervals can leave recorded
-    // command work waiting while the guest continues issuing draws.
     const u32 draws_to_dispatch = 512;
-    const u32 check_mask = mali_profile ? 7 : 3;
+    // Check every 16 draws on Mali (rather than every 8); keep the normal path intact.
+    const u32 check_mask = mali_profile ? 15 : 3;
 #else
     static constexpr u32 draws_to_dispatch = 4096;
     static constexpr u32 check_mask = 7;
