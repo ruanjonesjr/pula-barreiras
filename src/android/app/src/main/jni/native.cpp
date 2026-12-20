@@ -846,18 +846,28 @@ void JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_initializeGpuDriver(JNIEnv* e
 
 [[maybe_unused]] static bool CheckKgslPresent() {
     constexpr auto KgslPath{"/dev/kgsl-3d0"};
-
     return access(KgslPath, F_OK) == 0;
 }
 
+[[maybe_unused]] static bool CheckMaliKbasePresent() {
+    // Arm's proprietary kbase kernel driver exposes one of these device nodes.
+    // malisx2 Android packs target kbase; Panfrost/Panthor are not interchangeable.
+    constexpr std::array<const char*, 2> MaliPaths{"/dev/mali0", "/dev/mali"};
+    return std::ranges::any_of(MaliPaths, [](const char* path) {
+        return access(path, F_OK) == 0;
+    });
+}
+
 [[maybe_unused]] bool SupportsCustomDriver() {
-    return android_get_device_api_level() >= 28 && CheckKgslPresent();
+    // Custom Android Vulkan driver packs are supported on Adreno through KGSL,
+    // and on Mali through Arm's kbase driver (for example, malisx2).
+    return android_get_device_api_level() >= 29 &&
+           (CheckKgslPresent() || CheckMaliKbasePresent());
 }
 
 jboolean JNICALL Java_org_yuzu_yuzu_1emu_utils_GpuDriverHelper_supportsCustomDriverLoading(
     JNIEnv* env, jobject instance) {
 #ifdef ARCHITECTURE_arm64
-    // If the KGSL device exists custom drivers can be loaded using adrenotools
     return SupportsCustomDriver();
 #else
     return false;
