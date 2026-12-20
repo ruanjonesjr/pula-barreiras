@@ -852,10 +852,7 @@ void JNICALL Java_org_yuzu_yuzu_1emu_NativeLibrary_initializeGpuDriver(JNIEnv* e
 [[maybe_unused]] static bool CheckMaliKbasePresent() {
     // Arm's proprietary kbase kernel driver exposes one of these device nodes.
     // malisx2 Android packs target kbase; Panfrost/Panthor are not interchangeable.
-    constexpr std::array<const char*, 2> MaliPaths{"/dev/mali0", "/dev/mali"};
-    return std::ranges::any_of(MaliPaths, [](const char* path) {
-        return access(path, F_OK) == 0;
-    });
+    return access("/dev/mali0", F_OK) == 0 || access("/dev/mali", F_OK) == 0;
 }
 
 [[maybe_unused]] bool SupportsCustomDriver() {
