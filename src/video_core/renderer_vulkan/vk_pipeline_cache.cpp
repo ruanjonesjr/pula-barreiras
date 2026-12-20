@@ -776,9 +776,9 @@ void PipelineCache::QueueVulkanPipelineCacheFlush() {
     const bool mali_profile =
         device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
     const size_t flush_pipeline_threshold =
-        mali_profile ? 768 : VULKAN_CACHE_FLUSH_PIPELINES;
+        mali_profile ? 1536 : VULKAN_CACHE_FLUSH_PIPELINES;
     const size_t flush_min_seconds =
-        mali_profile ? 180 : VULKAN_CACHE_FLUSH_MIN_SECONDS;
+        mali_profile ? 300 : VULKAN_CACHE_FLUSH_MIN_SECONDS;
     if (++pipelines_since_flush < flush_pipeline_threshold) {
         return;
     }
