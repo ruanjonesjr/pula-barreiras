@@ -2517,6 +2517,32 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             state = State.RUNNING
         }
 
+        /**
+         * Applies the conservative Mali profile only while a game is running.
+         * Resolution index 0 is the existing 0.25x option in Eden's renderer settings.
+         * The user's selected value is restored when the native session exits.
+         */
+        private fun runGameWithMaliLiteProfile(programIndex: Int, isActivityRecreated: Boolean) {
+            val isMali = runCatching {
+                gpuModel.contains("Mali", ignoreCase = true) && !GpuDriverHelper.isAdrenoGpu()
+            }.getOrDefault(false)
+
+            if (!isMali) {
+                NativeLibrary.run(gamePath, programIndex, isActivityRecreated)
+                return
+            }
+
+            val previousResolution = IntSetting.RENDERER_RESOLUTION.getInt()
+            try {
+                IntSetting.RENDERER_RESOLUTION.setInt(0)
+                Log.info("[MaliLite] Applied temporary 0.25x resolution profile for Mali GPU")
+                NativeLibrary.run(gamePath, programIndex, isActivityRecreated)
+            } finally {
+                IntSetting.RENDERER_RESOLUTION.setInt(previousResolution)
+                Log.info("[MaliLite] Restored the user's resolution setting")
+            }
+        }
+
         @Synchronized
         fun changeProgram(programIndex: Int) {
             emulationThread.join()
@@ -2529,7 +2555,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                     Log.warning("[EmulationFragment] Could not raise emulation thread priority: ${it.message}")
                 }
                 Log.debug("[EmulationFragment] Starting emulation thread.")
-                NativeLibrary.run(gamePath, programIndex, false)
+                runGameWithMaliLiteProfile(programIndex, false)
             }, "NativeEmulation")
             emulationThread.start()
         }
@@ -2602,7 +2628,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                             Log.warning("[EmulationFragment] Could not raise emulation thread priority: ${it.message}")
                         }
                         Log.debug("[EmulationFragment] Starting emulation thread.")
-                        NativeLibrary.run(gamePath, programIndex, true)
+                        runGameWithMaliLiteProfile(programIndex, true)
                     }, "NativeEmulation")
                     emulationThread.start()
                     state = State.RUNNING
