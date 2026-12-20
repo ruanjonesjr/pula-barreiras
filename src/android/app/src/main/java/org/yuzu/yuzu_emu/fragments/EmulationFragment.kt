@@ -2518,13 +2518,14 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         }
 
         /**
-         * Applies the conservative Mali profile only while a game is running.
-         * Resolution index 0 is the existing 0.25x option in Eden's renderer settings.
-         * The user's selected value is restored when the native session exits.
+         * Applies a temporary Mali performance profile after the per-game config is loaded
+         * and before the native renderer starts. Values are restored after NativeLibrary.run
+         * returns, so this does not overwrite the user's saved global or per-game settings.
          */
         private fun runGameWithMaliLiteProfile(programIndex: Int, isActivityRecreated: Boolean) {
             val isMali = runCatching {
-                NativeLibrary.getGpuModel().orEmpty().contains("Mali", ignoreCase = true) && !GpuDriverHelper.isAdrenoGpu()
+                NativeLibrary.getGpuModel().orEmpty().contains("Mali", ignoreCase = true) &&
+                    !GpuDriverHelper.isAdrenoGpu()
             }.getOrDefault(false)
 
             if (!isMali) {
@@ -2532,14 +2533,57 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 return
             }
 
-            val previousResolution = IntSetting.RENDERER_RESOLUTION.getInt()
+            // Reuse only the known Eden settings from its existing Mali experimental preset.
+            // Keep guest-memory synchronization enabled; disabling it can break rendering.
+            val temporaryBooleanValues = linkedMapOf(
+                BooleanSetting.RENDERER_MALI_PROFILE.key to true,
+                BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.key to true,
+                BooleanSetting.RENDERER_ASYNCHRONOUS_GPU_EMULATION.key to false,
+                BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.key to true,
+                BooleanSetting.SYNC_MEMORY_OPERATIONS.key to true,
+                BooleanSetting.RENDERER_REACTIVE_FLUSHING.key to false,
+                BooleanSetting.ENABLE_BUFFER_HISTORY.key to false,
+                BooleanSetting.USE_OPTIMIZED_VERTEX_BUFFERS.key to true,
+                BooleanSetting.RENDERER_FORCE_MAX_CLOCK.key to false,
+                BooleanSetting.RENDERER_FRAME_GEN.key to false,
+                BooleanSetting.RENDERER_DEBUG.key to false,
+                BooleanSetting.GPU_LOG_VULKAN_CALLS.key to false,
+                BooleanSetting.GPU_LOG_MEMORY_TRACKING.key to false,
+                BooleanSetting.GPU_LOG_DRIVER_DEBUG.key to false,
+                BooleanSetting.GPU_LOG_SHADER_DUMPS.key to false,
+                BooleanSetting.DUMP_GUEST_SHADERS.key to false,
+                BooleanSetting.DUMP_MACROS.key to false
+            )
+            val temporaryIntValues = linkedMapOf(
+                IntSetting.RENDERER_RESOLUTION.key to 0, // 0.25x
+                IntSetting.RENDERER_ACCURACY.key to 0, // Low
+                IntSetting.DMA_ACCURACY.key to 0, // Default
+                IntSetting.RENDERER_VRAM_USAGE_MODE.key to 0, // Conservative
+                IntSetting.RENDERER_ANTI_ALIASING.key to 0, // Off
+                IntSetting.RENDERER_SAMPLE_SHADING.key to 0, // Off
+                IntSetting.MAX_ANISOTROPY.key to 1, // Default
+                IntSetting.GPU_FENCE_BEHAVIOR.key to 0 // Default
+            )
+
+            val previousBooleans = temporaryBooleanValues.keys.associateWith {
+                NativeConfig.getBoolean(it, false)
+            }
+            val previousIntegers = temporaryIntValues.keys.associateWith {
+                NativeConfig.getInt(it, false)
+            }
+
             try {
-                IntSetting.RENDERER_RESOLUTION.setInt(0)
-                Log.info("[MaliLite] Applied temporary 0.25x resolution profile for Mali GPU")
+                temporaryBooleanValues.forEach { (key, value) -> NativeConfig.setBoolean(key, value) }
+                temporaryIntValues.forEach { (key, value) -> NativeConfig.setInt(key, value) }
+                Log.info(
+                    "[MaliLite] Applied automatic Mali profile: 0.25x, async shader cache, " +
+                        "reduced optional GPU effects, diagnostics disabled; memory sync preserved"
+                )
                 NativeLibrary.run(gamePath, programIndex, isActivityRecreated)
             } finally {
-                IntSetting.RENDERER_RESOLUTION.setInt(previousResolution)
-                Log.info("[MaliLite] Restored the user's resolution setting")
+                previousBooleans.forEach { (key, value) -> NativeConfig.setBoolean(key, value) }
+                previousIntegers.forEach { (key, value) -> NativeConfig.setInt(key, value) }
+                Log.info("[MaliLite] Restored all user graphics settings after game session")
             }
         }
 
