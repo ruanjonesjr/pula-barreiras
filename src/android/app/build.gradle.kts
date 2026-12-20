@@ -141,6 +141,7 @@ android {
             }
 
             isMinifyEnabled = true
+            isShrinkResources = true
             isDebuggable = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -182,7 +183,7 @@ android {
     flavorDimensions.add("version")
     productFlavors {
         create("mainline") {
-            manifestPlaceholders += mapOf("appNameBase" to "Eden")
+            manifestPlaceholders += mapOf("appNameBase" to "Eden Lite")
             dimension = "version"
             isDefault = true
             minSdk = 33
