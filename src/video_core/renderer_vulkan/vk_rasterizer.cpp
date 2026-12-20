@@ -1164,8 +1164,10 @@ void RasterizerVulkan::FlushWork() {
     const bool mali_profile =
         device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
     const u32 draws_to_dispatch = 512;
-    // Check every 16 draws on Mali (rather than every 8); keep the normal path intact.
-    const u32 check_mask = mali_profile ? 15 : 3;
+    // Batch more draw commands before waking the Vulkan worker on Mali.
+    // CommandChunk::Record still dispatches immediately if its bounded storage fills,
+    // and FlushWork still submits at the existing 512-draw boundary.
+    const u32 check_mask = mali_profile ? 63 : 3;
 #else
     static constexpr u32 draws_to_dispatch = 4096;
     static constexpr u32 check_mask = 7;
