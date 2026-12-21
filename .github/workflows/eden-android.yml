@@ -65,6 +65,14 @@ jobs:
           command -v glslangValidator
           glslangValidator --version
 
+      - name: Cache CMake CPM source dependencies
+        uses: actions/cache@v4
+        with:
+          path: .cache/cpm
+          key: cpm-sources-${{ runner.os }}-${{ hashFiles('cpmfile.json', '.patch/**') }}
+          restore-keys: |
+            cpm-sources-${{ runner.os }}-
+
       - name: Build Eden Nightly Standard APK
         env:
           CCACHE: 'false'
