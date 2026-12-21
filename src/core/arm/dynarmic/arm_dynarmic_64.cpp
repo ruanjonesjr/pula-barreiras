@@ -8,6 +8,10 @@
 #include <immintrin.h>
 #endif
 
+#if defined(__ANDROID__) && defined(__aarch64__)
+#include <thread>
+#endif
+
 #include "common/settings.h"
 #include "core/arm/dynarmic/arm_dynarmic.h"
 #include "core/arm/dynarmic/arm_dynarmic_64.h"
@@ -361,6 +365,9 @@ HaltReason ArmDynarmic64::RunThread(Kernel::KThread* thread) {
         while (m_gate->stalls.load(std::memory_order_acquire) != 0) {
 #if defined(__x86_64__) || defined(_M_X64)
             _mm_pause();
+#elif defined(__ANDROID__) && defined(__aarch64__)
+            // Do not burn a full CPU core while another guest core is compiling code.
+            std::this_thread::yield();
 #endif
         }
         const Dynarmic::HaltReason hr = m_jit->Run();
