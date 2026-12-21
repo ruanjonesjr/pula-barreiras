@@ -77,7 +77,7 @@ void Scheduler::WaitWorker() {
     // Ensure the queue is drained.
     {
         std::unique_lock ql{queue_mutex};
-        event_cv.wait(ql, [this] { return work_queue.empty(); });
+        queue_drained_cv.wait(ql, [this] { return work_queue.empty(); });
     }
 
     // Now wait for execution to finish.
@@ -113,7 +113,7 @@ void Scheduler::DispatchWork() {
             std::scoped_lock ql{queue_mutex};
             work_queue.push(std::move(chunk));
         }
-        event_cv.notify_all();
+        worker_cv.notify_one();
         AcquireNewChunk();
     }
 }
@@ -312,7 +312,10 @@ void Scheduler::WorkerThread(std::stop_token stop_token) {
 
         work = std::move(work_queue.front());
         work_queue.pop();
-        event_cv.notify_all();
+        // Only wake drain waiters when the queue actually becomes empty.
+        if (work_queue.empty()) {
+            queue_drained_cv.notify_all();
+        }
         return true;
     }};
 
@@ -323,7 +326,7 @@ void Scheduler::WorkerThread(std::stop_token stop_token) {
             std::unique_lock lk{queue_mutex};
 
             // Wait for work.
-            event_cv.wait(lk, stop_token, [&] { return TryPopQueue(work); });
+            worker_cv.wait(lk, stop_token, [&] { return TryPopQueue(work); });
 
             // If we've been asked to stop, we're done.
             if (stop_token.stop_requested()) {
