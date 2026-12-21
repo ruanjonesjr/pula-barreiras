@@ -43,13 +43,13 @@ constexpr VkDeviceSize MAX_STREAM_BUFFER_SIZE = 256_MiB;
 size_t GetStreamBufferSize(const Device& device) {
     if (!device.HasDebuggingToolAttached()) {
 #ifdef __ANDROID__
-        // Mali phones share system RAM between the CPU and GPU, but a very small
-        // upload ring forces frequent fallback allocations when the 16 sync regions
-        // are busy. Use a middle ground: 64 MiB gives each region 4 MiB, reducing
-        // staging-buffer churn without restoring the desktop-sized 256 MiB ring.
+        // Mali uses shared system RAM. Keep the upload ring bounded so the
+        // emulator does not reserve an unnecessarily large block for streaming.
+        // 32 MiB gives each of the 16 sync regions 2 MiB; overflow safely uses
+        // the regular staging-buffer cache rather than waiting on a busy region.
         if (device.IsArmMali() &&
             Settings::values.mali_performance_profile.GetValue()) {
-            return 64_MiB;
+            return 32_MiB;
         }
 #endif
         return MAX_STREAM_BUFFER_SIZE;
@@ -275,10 +275,10 @@ void StagingBufferPool::ReleaseCache(MemoryUsage usage) {
 }
 
 void StagingBufferPool::ReleaseLevel(StagingBuffersCache& cache, size_t log2) {
-    // Reclaim completed staging allocations more aggressively on Mali phones.
-    // These entries are removed only after the Vulkan scheduler reports them free.
-    const size_t deletions_per_tick =
-        device.IsArmMali() && Settings::values.mali_performance_profile.GetValue() ? 64 : 16;
+    // Keep per-frame cache maintenance bounded on Mali. Entries are still removed
+    // only after the Vulkan scheduler reports them free; smaller batches avoid
+    // turning cleanup itself into recurring CPU work during gameplay.
+    constexpr size_t deletions_per_tick = 16;
     auto& staging = cache[log2];
     auto& entries = staging.entries;
     const size_t old_size = entries.size();
