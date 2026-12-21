@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: eden-android-build
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   android:
@@ -29,6 +29,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            src/android/gradle/wrapper/gradle-wrapper.properties
+            src/android/*.gradle*
+            src/android/**/*.gradle*
+
+      - name: Cache Gradle dependencies and wrapper distributions
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-cleanup: on-success
 
       - name: Set up Android command-line tools
         uses: android-actions/setup-android@v3
