@@ -2555,7 +2555,6 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 BooleanSetting.DUMP_MACROS.key to false
             )
             val temporaryIntValues = linkedMapOf(
-                IntSetting.RENDERER_RESOLUTION.key to 0, // 0.25x
                 IntSetting.RENDERER_ACCURACY.key to 0, // Low
                 IntSetting.DMA_ACCURACY.key to 0, // Default
                 IntSetting.RENDERER_VRAM_USAGE_MODE.key to 0, // Conservative
