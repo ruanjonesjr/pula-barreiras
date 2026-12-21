@@ -156,6 +156,8 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     private var deferGameSetupUntilStopCompletes = false
 
     private var perfStatsRunnable: Runnable? = null
+    private var lastProcessCpuTimeMs = -1L
+    private var lastCpuWallTimeMs = -1L
     private var socRunnable: Runnable? = null
     private var isAmiiboPickerOpen = false
     private var amiiboLoadJob: Job? = null
@@ -1689,6 +1691,24 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 ) {
                     val needsGlobal = NativeConfig.isPerGameConfigLoaded()
                     sb.setLength(0)
+
+                    // Process CPU usage over the last overlay interval. Values can exceed
+                    // 100% when multiple emulator threads run simultaneously.
+                    val cpuTimeMs = android.os.Process.getElapsedCpuTime()
+                    val wallTimeMs = SystemClock.elapsedRealtime()
+                    val cpuUsage = if (lastProcessCpuTimeMs >= 0L && lastCpuWallTimeMs >= 0L) {
+                        val wallDelta = wallTimeMs - lastCpuWallTimeMs
+                        if (wallDelta > 0L) {
+                            (cpuTimeMs - lastProcessCpuTimeMs).coerceAtLeast(0L) * 100.0 / wallDelta
+                        } else {
+                            0.0
+                        }
+                    } else {
+                        0.0
+                    }
+                    lastProcessCpuTimeMs = cpuTimeMs
+                    lastCpuWallTimeMs = wallTimeMs
+                    sb.append(String.format("CPU: %.1f%%", cpuUsage))
 
                     val perfStats = NativeLibrary.getPerfStats()
                     val actualFps = perfStats[FPS]
