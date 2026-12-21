@@ -322,7 +322,10 @@ private:
     std::mutex execution_mutex;
     std::mutex reserve_mutex;
     std::mutex queue_mutex;
-    std::condition_variable_any event_cv;
+    // Separate producer/worker wakeups from queue-drained waiters. Sharing one
+    // condition variable makes every submitted chunk wake unrelated waiters.
+    std::condition_variable_any worker_cv;
+    std::condition_variable_any queue_drained_cv;
     std::jthread worker_thread;
 
     std::chrono::steady_clock::duration frame_interval{};
