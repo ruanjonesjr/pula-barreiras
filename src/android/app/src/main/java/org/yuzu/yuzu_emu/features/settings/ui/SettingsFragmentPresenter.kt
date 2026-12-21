@@ -648,6 +648,21 @@ class SettingsFragmentPresenter(
             }
 
             add(IntSetting.RENDERER_RESOLUTION.key)
+            add(
+                RunnableSetting(
+                    titleString = "Destravar resolução: voltar para 1x",
+                    descriptionString = "Aplica resolução nativa agora e salva na configuração atual. Depois você pode escolher outra escala no seletor.",
+                    isRunnable = true
+                ) {
+                    IntSetting.RENDERER_RESOLUTION.setInt(3)
+                    if (NativeConfig.isPerGameConfigLoaded()) {
+                        NativeConfig.savePerGameConfig()
+                    } else {
+                        NativeConfig.saveGlobalConfig()
+                    }
+                    settingsViewModel.setReloadListAndNotifyDataset(true)
+                }
+            )
             add(IntSetting.RENDERER_VSYNC.key)
             add(IntSetting.RENDERER_SCALING_FILTER.key)
             if (isSharpnessScalingFilterSelected()) {
