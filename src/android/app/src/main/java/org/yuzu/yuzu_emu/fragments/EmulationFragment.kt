@@ -2558,7 +2558,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             val temporaryBooleanValues = linkedMapOf(
                 BooleanSetting.RENDERER_MALI_PROFILE.key to true,
                 BooleanSetting.RENDERER_ASYNCHRONOUS_SHADERS.key to true,
-                BooleanSetting.RENDERER_ASYNCHRONOUS_GPU_EMULATION.key to false,
+                BooleanSetting.RENDERER_ASYNCHRONOUS_GPU_EMULATION.key to true,
                 BooleanSetting.RENDERER_USE_DISK_SHADER_CACHE.key to true,
                 BooleanSetting.SYNC_MEMORY_OPERATIONS.key to true,
                 BooleanSetting.RENDERER_REACTIVE_FLUSHING.key to false,
@@ -2595,7 +2595,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 temporaryBooleanValues.forEach { (key, value) -> NativeConfig.setBoolean(key, value) }
                 temporaryIntValues.forEach { (key, value) -> NativeConfig.setInt(key, value) }
                 Log.info(
-                    "[MaliLite] Applied automatic Mali profile: 0.25x, async shader cache, " +
+                    "[MaliLite] Applied automatic Mali profile: asynchronous GPU emulation and shaders, " +
                         "reduced optional GPU effects, diagnostics disabled; memory sync preserved"
                 )
                 NativeLibrary.run(gamePath, programIndex, isActivityRecreated)
