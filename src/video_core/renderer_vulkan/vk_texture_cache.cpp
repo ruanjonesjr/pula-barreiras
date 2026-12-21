@@ -1943,14 +1943,11 @@ void TextureCacheRuntime::ReleaseMsaaScratchImage(VkImage image) {
 }
 
 void TextureCacheRuntime::TickFrame() {
-    // Retain scratch MSAA images long enough for frame-to-frame reuse, while
-    // still releasing idle allocations earlier on Mali phones with shared RAM.
+    // Keep a short reuse window for Mali, then release idle MSAA scratch images.
+    // This limits shared-RAM retention while preserving reuse across adjacent frames.
     const bool mali_profile =
         device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
-    // A very short retention window can repeatedly destroy and recreate the same
-    // render targets in games that alternate framebuffer configurations. Eight
-    // frames provide a small reuse window without restoring the desktop-sized cache.
-    const u32 max_unused_scratch_frames = mali_profile ? 8 : 60;
+    const u32 max_unused_scratch_frames = mali_profile ? 4 : 60;
     std::erase_if(msaa_scratch_images, [this, max_unused_scratch_frames](MsaaScratchImage& scratch) {
         if (!scheduler.IsFree(scratch.tick)) {
             scratch.unused_frames = 0;
