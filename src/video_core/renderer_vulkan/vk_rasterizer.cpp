@@ -1163,11 +1163,11 @@ void RasterizerVulkan::FlushWork() {
     // risk overflowing the command buffer or delaying required synchronization.
     const bool mali_profile =
         device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
-    // Mali: reduce scheduler hand-offs on draw-heavy scenes. CommandChunk::Record
-    // still dispatches immediately when its bounded storage fills, so this only
-    // increases the normal batching window; it does not bypass capacity safeguards.
-    const u32 draws_to_dispatch = mali_profile ? 1024 : 512;
-    const u32 check_mask = mali_profile ? 127 : 3;
+    // Mali: submit a larger group of draws per scheduler hand-off. CommandChunk::Record
+    // still dispatches immediately when its bounded storage fills, and explicit
+    // synchronization paths still flush; this only reduces routine per-draw dispatches.
+    const u32 draws_to_dispatch = mali_profile ? 512 : 512;
+    const u32 check_mask = mali_profile ? 511 : 3;
 #else
     static constexpr u32 draws_to_dispatch = 4096;
     static constexpr u32 check_mask = 7;
