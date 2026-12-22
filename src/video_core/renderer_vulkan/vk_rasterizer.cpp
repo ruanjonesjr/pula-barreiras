@@ -1166,7 +1166,7 @@ void RasterizerVulkan::FlushWork() {
     // Mali: submit a larger group of draws per scheduler hand-off. CommandChunk::Record
     // still dispatches immediately when its bounded storage fills, and explicit
     // synchronization paths still flush; this only reduces routine per-draw dispatches.
-    const u32 draws_to_dispatch = mali_profile ? 512 : 512;
+    const u32 draws_to_dispatch = mali_profile ? 4096 : 512;
     const u32 check_mask = mali_profile ? 511 : 3;
 #else
     static constexpr u32 draws_to_dispatch = 4096;
