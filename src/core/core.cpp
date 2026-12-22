@@ -3,6 +3,7 @@
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -502,6 +503,11 @@ struct System::Impl {
     /// Network instance
     Network::NetworkInstance network_instance;
     Core::SpeedLimiter speed_limiter;
+    // Pace guest execution at the emulated game's frame boundary. This keeps
+    // multicore CPU workers from running unrestricted while Vulkan waits later.
+    std::mutex game_frame_limit_mutex;
+    std::chrono::steady_clock::time_point next_game_frame_deadline{};
+    int previous_game_frame_fps_limit{};
     ExecuteProgramCallback execute_program_callback;
     ExitCallback exit_callback;
     ApplicationChangedCallback application_changed_callback;
@@ -1015,6 +1021,35 @@ u64 System::GPUTicks() {
 }
 
 void System::EndGameFrame() {
+    const int fps_limit = Settings::values.fps_limit.GetValue();
+    if (fps_limit >= 1 && fps_limit <= 120) {
+        using Clock = std::chrono::steady_clock;
+        const auto interval = std::chrono::duration_cast<Clock::duration>(
+            std::chrono::duration<double>(1.0 / static_cast<double>(fps_limit)));
+        std::unique_lock lock{impl->game_frame_limit_mutex};
+        const auto now = Clock::now();
+
+        // Restart pacing when the selected limit changes or emulation has
+        // stalled long enough that an old deadline would cause catch-up sleeps.
+        if (impl->previous_game_frame_fps_limit != fps_limit ||
+            impl->next_game_frame_deadline == Clock::time_point{} ||
+            now - impl->next_game_frame_deadline > interval * 3) {
+            impl->previous_game_frame_fps_limit = fps_limit;
+            impl->next_game_frame_deadline = now + interval;
+        } else {
+            impl->next_game_frame_deadline += interval;
+            if (impl->next_game_frame_deadline > now) {
+                std::this_thread::sleep_until(impl->next_game_frame_deadline);
+            } else {
+                impl->next_game_frame_deadline = now;
+            }
+        }
+    } else {
+        std::scoped_lock lock{impl->game_frame_limit_mutex};
+        impl->previous_game_frame_fps_limit = 0;
+        impl->next_game_frame_deadline = {};
+    }
+
     GetPerfStats().EndGameFrame();
 }
 
