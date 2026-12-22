@@ -375,9 +375,20 @@ void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info)
 }
 
 void UpdateRescalingInfo() {
-    // Never override the user's graphics resolution for a GPU vendor/profile.
-    // Quarter/half resolution is used only when explicitly selected in settings.
-    const auto setup = values.resolution_setup.GetValue();
+    // On Android, the Mali performance profile defaults native rendering to
+    // half resolution unless the user explicitly selects another scale. This
+    // reduces the guest render-target pixel count to one quarter on bandwidth-
+    // limited Mali GPUs while preserving the normal resolution setting elsewhere.
+    const auto configured_setup = values.resolution_setup.GetValue();
+    const auto setup =
+#ifdef __ANDROID__
+        values.mali_performance_profile.GetValue() &&
+                configured_setup == ResolutionSetup::Res1X
+            ? ResolutionSetup::Res1_2X
+            : configured_setup;
+#else
+        configured_setup;
+#endif
     auto& info = values.resolution_info;
     TranslateResolutionInfo(setup, info);
 }
