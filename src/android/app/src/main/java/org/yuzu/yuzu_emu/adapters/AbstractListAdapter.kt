@@ -14,6 +14,12 @@ import org.yuzu.yuzu_emu.viewholder.AbstractViewHolder
 abstract class AbstractListAdapter<Model : Any, Holder : AbstractViewHolder<Model>>(
     open var currentList: List<Model>
 ) : RecyclerView.Adapter<Holder>() {
+    // Avoid RecyclerView's per-item fade/move/change animations on low-end devices.
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        recyclerView.itemAnimator = null
+        super.onAttachedToRecyclerView(recyclerView)
+    }
+
     override fun onBindViewHolder(holder: Holder, position: Int) =
         holder.bind(currentList[position])
 
