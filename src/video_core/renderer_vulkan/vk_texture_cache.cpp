@@ -2891,15 +2891,8 @@ Sampler::Sampler(TextureCacheRuntime& runtime, const Tegra::Texture::TSCEntry& t
     border_color = tsc.BorderColor();
     srgb_border_color = tsc.SrgbBorderColor();
 
-    f32 max_anisotropy = std::clamp(tsc.MaxAnisotropy(), 1.0f, 16.0f);
+    const f32 max_anisotropy = std::clamp(tsc.MaxAnisotropy(), 1.0f, 16.0f);
     default_anisotropy = static_cast<f32>(1U << tsc.max_anisotropy);
-
-    // Anisotropic filtering can increase texture fetch bandwidth on tile-based Mali GPUs.
-    // Keep mip selection and filtering intact, but disable anisotropy in the Mali profile.
-    if (runtime.IsMaliPerformanceProfile()) {
-        max_anisotropy = 1.0f;
-        default_anisotropy = 1.0f;
-    }
 
     const VkFilter mag_filter{MaxwellToVK::Sampler::Filter(tsc.mag_filter)};
     const VkFilter min_filter{MaxwellToVK::Sampler::Filter(tsc.min_filter)};

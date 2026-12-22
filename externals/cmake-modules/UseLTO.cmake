@@ -3,22 +3,10 @@
 
 ## UseLTO ##
 
-# Enable Interprocedural Optimization (LTO).
+# Enable Interprocedural Optimization (IPO).
 # Self-explanatory.
 
-set(ENABLE_LTO_DEFAULT OFF)
-if (ANDROID)
-    # Android builds benefit from whole-program optimization; keep other
-    # platforms on their existing default.
-    set(ENABLE_LTO_DEFAULT ON)
-endif()
-option(ENABLE_LTO "Enable Link-Time Optimization (LTO)" ${ENABLE_LTO_DEFAULT})
-
-if (ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
-    # The Mali target is ARM64. Apply -O3 only to optimized Android builds;
-    # do not force ARMv8.2/FP16 instructions unsupported by every ARM64 device.
-    add_compile_options($<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-O3>)
-endif()
+option(ENABLE_LTO "Enable Link-Time Optimization (LTO)" OFF)
 
 if (ENABLE_LTO)
     include(CheckIPOSupported)

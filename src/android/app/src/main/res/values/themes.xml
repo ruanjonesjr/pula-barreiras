@@ -8,9 +8,6 @@
     </style>
 
     <style name="Theme.Yuzu.Main" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowAnimationStyle">@style/EdenNoAnimations</item>
-        <item name="android:windowActivityTransitions">false</item>
-        <item name="android:windowContentTransitions">false</item>
         <item name="colorError">@color/yuzu_error</item>
         <item name="colorErrorContainer">@color/yuzu_errorContainer</item>
         <item name="colorOnError">@color/yuzu_onError</item>
@@ -31,9 +28,6 @@
     </style>
 
     <style name="Theme.Eden.Main" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowAnimationStyle">@style/EdenNoAnimations</item>
-        <item name="android:windowActivityTransitions">false</item>
-        <item name="android:windowContentTransitions">false</item>
         <!-- Primary colors -->
         <item name="colorPrimary">@color/eden_primary</item>
         <item name="colorOnPrimary">@color/eden_on_primary</item>
