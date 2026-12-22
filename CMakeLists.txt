@@ -367,6 +367,14 @@ if (CXX_GCC OR CXX_CLANG)
     endif()
 endif()
 
+# Android ARM64 performance tuning for Cortex-A76-class devices.
+# This enables ARMv8.2 dot-product and FP16 instructions; the resulting APK
+# requires a CPU that supports these features (e.g. the target Helio G96).
+if (ANDROID AND ARCHITECTURE_arm64)
+    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -march=armv8.2-a+dotprod+fp16 -mtune=cortex-a76 -fno-semantic-interposition")
+    set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O3 -march=armv8.2-a+dotprod+fp16 -mtune=cortex-a76")
+endif()
+
 # Configure C++ standard
 # ===========================
 
