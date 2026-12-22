@@ -20,7 +20,10 @@
 namespace Vulkan {
 
 // Prefer small grow rates to avoid saturating the descriptor pool with barely used pipelines
-constexpr size_t SETS_GROW_RATE = 16;
+// Allocate descriptor sets in larger pages to reduce allocator bookkeeping and
+// repeated small allocations during shader/pipeline churn. The Vulkan pool holds
+// 64 sets, so 32 keeps each page within the existing pool capacity.
+constexpr size_t SETS_GROW_RATE = 32;
 constexpr s32 SCORE_THRESHOLD = 3;
 
 struct DescriptorBank {
