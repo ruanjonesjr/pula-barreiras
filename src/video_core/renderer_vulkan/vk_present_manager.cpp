@@ -175,23 +175,8 @@ PresentManager::PresentManager(const vk::Instance& instance_,
 PresentManager::~PresentManager() = default;
 
 Frame* PresentManager::GetRenderFrame() {
-    // Pace BEFORE starting the next render frame. Sleeping in Present() is too
-    // late: the CPU and GPU have already spent the work for that frame.
-    const int fps_limit = Settings::values.fps_limit.GetValue();
-    if (fps_limit >= 1 && fps_limit <= 120) {
-        using Clock = std::chrono::steady_clock;
-        const auto interval = std::chrono::duration_cast<Clock::duration>(
-            std::chrono::duration<double>(1.0 / static_cast<double>(fps_limit)));
-        std::unique_lock pace_lock{fps_limit_mutex};
-        const auto now = Clock::now();
-        if (next_frame_deadline == Clock::time_point{} ||
-            now - next_frame_deadline > interval * 3) {
-            next_frame_deadline = now;
-        } else {
-            next_frame_deadline += interval;
-            std::this_thread::sleep_until(next_frame_deadline);
-        }
-    }
+    // CPU-side frame pacing is handled by Core::System::EndGameFrame().
+    // Keep this path focused on presentation back-pressure only.
 
     // Wait for free presentation frames
     std::unique_lock lock{free_mutex};
