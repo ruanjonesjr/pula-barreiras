@@ -175,6 +175,23 @@ PresentManager::PresentManager(const vk::Instance& instance_,
 PresentManager::~PresentManager() = default;
 
 Frame* PresentManager::GetRenderFrame() {
+    // Pace BEFORE starting the next render frame. Sleeping in Present() is too
+    // late: the CPU and GPU have already spent the work for that frame.
+    const int fps_limit = Settings::values.fps_limit.GetValue();
+    if (fps_limit >= 1 && fps_limit <= 120) {
+        using Clock = std::chrono::steady_clock;
+        const auto interval = std::chrono::duration_cast<Clock::duration>(
+            std::chrono::duration<double>(1.0 / static_cast<double>(fps_limit)));
+        std::unique_lock pace_lock{fps_limit_mutex};
+        const auto now = Clock::now();
+        if (next_frame_deadline == Clock::time_point{} ||
+            now - next_frame_deadline > interval * 3) {
+            next_frame_deadline = now;
+        } else {
+            next_frame_deadline += interval;
+            std::this_thread::sleep_until(next_frame_deadline);
+        }
+    }
 
     // Wait for free presentation frames
     std::unique_lock lock{free_mutex};
@@ -192,23 +209,6 @@ Frame* PresentManager::GetRenderFrame() {
 }
 
 void PresentManager::Present(Frame* frame) {
-    // Pace Vulkan frame submission at the user's selected FPS. This is a real
-    // presentation throttle (not the emulation-speed percentage setting).
-    const int fps_limit = Settings::values.fps_limit.GetValue();
-    if (fps_limit >= 1 && fps_limit <= 120) {
-        using Clock = std::chrono::steady_clock;
-        const auto interval = std::chrono::duration_cast<Clock::duration>(
-            std::chrono::duration<double>(1.0 / static_cast<double>(fps_limit)));
-        std::unique_lock pace_lock{fps_limit_mutex};
-        const auto now = Clock::now();
-        if (next_frame_deadline == Clock::time_point{} ||
-            now - next_frame_deadline > interval * 3) {
-            next_frame_deadline = now;
-        } else {
-            next_frame_deadline += interval;
-            std::this_thread::sleep_until(next_frame_deadline);
-        }
-    }
     if (use_present_thread) {
         scheduler.Record([this, frame](vk::CommandBuffer) {
             std::unique_lock lock{queue_mutex};
@@ -410,7 +410,9 @@ void PresentManager::SetImageCount() {
     // queued frames competing for RAM on low-memory mobile devices. The
     // swapchain itself keeps its platform-required image count.
     if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
-        image_count = std::min<size_t>(image_count, 2);
+        // One reusable render target applies hard back-pressure: the next frame
+        // cannot begin until the previous one has reached presentation.
+        image_count = 1;
     }
 #endif
     swapchain_image_count = swapchain.GetImageCount();
