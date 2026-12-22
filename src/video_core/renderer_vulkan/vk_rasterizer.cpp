@@ -1167,7 +1167,9 @@ void RasterizerVulkan::FlushWork() {
     // still dispatches immediately when its bounded storage fills, and explicit
     // synchronization paths still flush; this only reduces routine per-draw dispatches.
     const u32 draws_to_dispatch = mali_profile ? 4096 : 512;
-    const u32 check_mask = mali_profile ? 511 : 3;
+    // Let Mali accumulate a full batch before waking the scheduler worker.
+    // CommandChunk::Record still dispatches immediately if its bounded storage fills.
+    const u32 check_mask = mali_profile ? 4095 : 3;
 #else
     static constexpr u32 draws_to_dispatch = 4096;
     static constexpr u32 check_mask = 7;
