@@ -2,7 +2,7 @@
 <resources>
 
     <!-- Disable window transition animations to keep the Android UI lightweight. -->
-    <style name="Animation.Eden.None">
+    <style name="EdenNoAnimations">
         <item name="android:activityOpenEnterAnimation">@null</item>
         <item name="android:activityOpenExitAnimation">@null</item>
         <item name="android:activityCloseEnterAnimation">@null</item>
