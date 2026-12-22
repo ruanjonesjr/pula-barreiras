@@ -148,15 +148,11 @@ public:
             }
             frame_counter++;
             auto target_time = start_time + frame_interval * frame_counter;
-            if (target_time >= now) {
-                constexpr auto spin_tail = std::chrono::milliseconds(1);
-                auto sleep_time = target_time - now;
-                if (sleep_time > spin_tail * 2) {
-                    std::this_thread::sleep_for(sleep_time - spin_tail);
-                }
-                while (std::chrono::steady_clock::now() < target_time) {
-                    std::this_thread::yield();
-                }
+            if (target_time > now) {
+                // Do not busy-spin the final millisecond on mobile CPUs. The
+                // scheduler's old yield loop kept a host core runnable while
+                // waiting for the frame deadline, wasting power on Android.
+                std::this_thread::sleep_until(target_time);
             } else if (frame_counter > max_frame_count) {
                 frame_counter = 0;
                 start_time = now;
