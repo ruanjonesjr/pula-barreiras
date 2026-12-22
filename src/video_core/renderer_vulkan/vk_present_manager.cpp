@@ -24,7 +24,10 @@ namespace Vulkan {
 
 namespace {
 
-constexpr size_t MAX_FRAMES_IN_FLIGHT = 7;
+// Keep the presentation queue shallow on Android Mali devices. A large in-flight
+// queue lets the CPU submit frames the display cannot consume yet, increasing
+// memory pressure and keeping the GPU busy with stale work.
+constexpr size_t MAX_FRAMES_IN_FLIGHT = 2;
 constexpr u32 MAX_PRESENT_ATTEMPTS = 3;
 #ifdef HAS_LSFG
 static_assert(MAX_FRAMES_IN_FLIGHT <= LSFG_MAX_TARGETS);
