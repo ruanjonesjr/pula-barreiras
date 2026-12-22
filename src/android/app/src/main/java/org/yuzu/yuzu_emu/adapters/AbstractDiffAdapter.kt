@@ -19,6 +19,12 @@ import androidx.recyclerview.widget.RecyclerView
 abstract class AbstractDiffAdapter<Model : Any, Holder : AbstractViewHolder<Model>>(
     exact: Boolean = true
 ) : ListAdapter<Model, Holder>(AsyncDifferConfig.Builder(DiffCallback<Model>(exact)).build()) {
+    // Avoid RecyclerView's per-item fade/move/change animations on low-end devices.
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        recyclerView.itemAnimator = null
+        super.onAttachedToRecyclerView(recyclerView)
+    }
+
     override fun onBindViewHolder(holder: Holder, position: Int) =
         holder.bind(currentList[position])
 
