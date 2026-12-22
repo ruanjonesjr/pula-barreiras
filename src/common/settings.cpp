@@ -375,16 +375,16 @@ void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info)
 }
 
 void UpdateRescalingInfo() {
-    // On Android, the Mali performance profile defaults native rendering to
-    // half resolution unless the user explicitly selects another scale. This
-    // reduces the guest render-target pixel count to one quarter on bandwidth-
-    // limited Mali GPUs while preserving the normal resolution setting elsewhere.
+    // The Android Mali profile uses an aggressive 0.25x linear render scale
+    // when the user leaves resolution at native. This cuts the guest render
+    // target to 1/16 of native pixel count, reducing fragment and bandwidth
+    // work on low-end Mali GPUs. Explicit user-selected scales are preserved.
     const auto configured_setup = values.resolution_setup.GetValue();
     const auto setup =
 #ifdef __ANDROID__
         values.mali_performance_profile.GetValue() &&
                 configured_setup == ResolutionSetup::Res1X
-            ? ResolutionSetup::Res1_2X
+            ? ResolutionSetup::Res1_4X
             : configured_setup;
 #else
         configured_setup;
