@@ -107,8 +107,6 @@ private:
     bool blit_supported;
     bool storage_supported;
     bool use_present_thread;
-    std::mutex fps_limit_mutex;
-    std::chrono::steady_clock::time_point next_frame_deadline{};
     std::atomic<std::size_t> image_count{};
     std::atomic<std::size_t> swapchain_image_count{};
     std::atomic<VkFormat> swapchain_image_format{};
