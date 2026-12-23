@@ -58,10 +58,10 @@ static VkPresentModeKHR ChooseSwapPresentMode(bool has_imm, bool has_mailbox,
         switch (mode) {
         case Settings::VSyncMode::Fifo:
         case Settings::VSyncMode::FifoRelaxed:
-            if (has_mailbox) {
-                return Settings::VSyncMode::Mailbox;
-            } else if (has_imm) {
+            if (has_imm) {
                 return Settings::VSyncMode::Immediate;
+            } else if (has_mailbox) {
+                return Settings::VSyncMode::Mailbox;
             }
             [[fallthrough]];
         default:
