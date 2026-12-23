@@ -2891,7 +2891,14 @@ Sampler::Sampler(TextureCacheRuntime& runtime, const Tegra::Texture::TSCEntry& t
     border_color = tsc.BorderColor();
     srgb_border_color = tsc.SrgbBorderColor();
 
-    const f32 max_anisotropy = std::clamp(tsc.MaxAnisotropy(), 1.0f, 16.0f);
+    f32 max_anisotropy = std::clamp(tsc.MaxAnisotropy(), 1.0f, 16.0f);
+#ifdef __ANDROID__
+    // On Mali, high anisotropy can add substantial texture sampling cost.
+    // Keep the opt-in Mali profile conservative without changing other GPUs.
+    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
+        max_anisotropy = std::min(max_anisotropy, 2.0f);
+    }
+#endif
     default_anisotropy = static_cast<f32>(1U << tsc.max_anisotropy);
 
     const VkFilter mag_filter{MaxwellToVK::Sampler::Filter(tsc.mag_filter)};
