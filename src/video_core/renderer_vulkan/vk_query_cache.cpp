@@ -165,34 +165,11 @@ public:
 
     ~SamplesStreamer() = default;
 
-    void StartCounter() override {
-        if (has_started) {
-            return;
-        }
+    // Z-pass occlusion queries are answered on the CPU for this backend profile.
+    // Avoid allocating query-pool slots or recording GPU Begin/EndQuery commands.
+    void StartCounter() override {}
 
-        ReserveHostQuery();
-
-        scheduler.Record([query_pool = current_query_pool,
-                                 query_index = current_bank_slot](vk::CommandBuffer cmdbuf) {
-            const bool use_precise = Settings::IsGPULevelHigh();
-            cmdbuf.BeginQuery(query_pool, static_cast<u32>(query_index),
-                              use_precise ? VK_QUERY_CONTROL_PRECISE_BIT : 0);
-        });
-
-        has_started = true;
-    }
-
-
-    void PauseCounter() override {
-        if (!has_started) {
-            return;
-        }
-        scheduler.Record([query_pool = current_query_pool,
-                          query_index = current_bank_slot](vk::CommandBuffer cmdbuf) {
-            cmdbuf.EndQuery(query_pool, static_cast<u32>(query_index));
-        });
-        has_started = false;
-    }
+    void PauseCounter() override {}
 
     void ResetCounter() override {
         if (has_started) {
@@ -341,30 +318,19 @@ public:
         pending_sync.clear();
     }
 
-    size_t WriteCounter(DAddr address, bool has_timestamp, u32 value,
+    size_t WriteCounter(DAddr address, bool has_timestamp, [[maybe_unused]] u32 value,
                         [[maybe_unused]] std::optional<u32> subreport) override {
-        PauseCounter();
         auto index = BuildQuery();
         auto* new_query = GetQuery(index);
         new_query->guest_address = address;
-        new_query->value = 0;
+        // Report one visible sample so guest conditional rendering does not
+        // incorrectly discard geometry when real occlusion queries are skipped.
+        new_query->value = 1;
         new_query->flags &= ~VideoCommon::QueryFlagBits::IsOrphan;
         if (has_timestamp) {
             new_query->flags |= VideoCommon::QueryFlagBits::HasTimestamp;
         }
-        if (!current_query) {
-            new_query->flags |= VideoCommon::QueryFlagBits::IsFinalValueSynced;
-            return index;
-        }
-        new_query->start_bank_id = current_query->start_bank_id;
-        new_query->size_banks = current_query->size_banks;
-        new_query->start_slot = current_query->start_slot;
-        new_query->size_slots = current_query->size_slots;
-        ApplyBankOp(new_query, [](SamplesQueryBank* bank, size_t start, size_t amount) {
-            bank->AddReference(amount);
-        });
-        pending_sync.push_back(index);
-        pending_flush_queries.push_back(index);
+        new_query->flags |= VideoCommon::QueryFlagBits::IsFinalValueSynced;
         return index;
     }
 
