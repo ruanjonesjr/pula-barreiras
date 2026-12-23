@@ -2900,6 +2900,11 @@ Sampler::Sampler(TextureCacheRuntime& runtime, const Tegra::Texture::TSCEntry& t
     }
 #endif
     default_anisotropy = static_cast<f32>(1U << tsc.max_anisotropy);
+#ifdef __ANDROID__
+    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
+        default_anisotropy = std::min(default_anisotropy, 2.0f);
+    }
+#endif
 
     const VkFilter mag_filter{MaxwellToVK::Sampler::Filter(tsc.mag_filter)};
     const VkFilter min_filter{MaxwellToVK::Sampler::Filter(tsc.min_filter)};
