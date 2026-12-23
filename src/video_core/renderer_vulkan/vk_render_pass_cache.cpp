@@ -172,10 +172,9 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
             .attachment = num_colors,
             .layout = VK_IMAGE_LAYOUT_GENERAL,
         };
-        // Preserve explicit depth/stencil clears, but don't load previous contents.
         const VkAttachmentLoadOp depth_load_op = key.depth_stencil_clear
                                                      ? VK_ATTACHMENT_LOAD_OP_CLEAR
-                                                     : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+                                                     : VK_ATTACHMENT_LOAD_OP_LOAD;
         const VkAttachmentStoreOp depth_store_op = key.depth_stencil_discard
                                                        ? VK_ATTACHMENT_STORE_OP_DONT_CARE
                                                        : VK_ATTACHMENT_STORE_OP_STORE;
