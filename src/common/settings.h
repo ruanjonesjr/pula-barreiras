@@ -333,7 +333,11 @@ struct Values {
 #endif
                                                       "cpu_accuracy", Category::Cpu};
     SwitchableSetting<CpuClock> cpu_clock{linkage,
+#ifdef __ANDROID__
+                                              CpuClock::Underclock70,
+#else
                                               CpuClock::Normal,
+#endif
                                               "fast_cpu_time",
                                               Category::System,
                                               Specialization::Default,
