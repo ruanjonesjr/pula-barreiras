@@ -2893,16 +2893,18 @@ Sampler::Sampler(TextureCacheRuntime& runtime, const Tegra::Texture::TSCEntry& t
 
     f32 max_anisotropy = std::clamp(tsc.MaxAnisotropy(), 1.0f, 16.0f);
 #ifdef __ANDROID__
-    // On Mali, high anisotropy can add substantial texture sampling cost.
-    // Keep the opt-in Mali profile conservative without changing other GPUs.
-    if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
-        max_anisotropy = std::min(max_anisotropy, 2.0f);
+    // Disable anisotropic filtering in the Mali performance profile to reduce
+    // texture sampling cost. Other GPUs and the normal profile are unchanged.
+    const bool mali_performance =
+        device.IsArmMali() && Settings::values.mali_performance_profile.GetValue();
+    if (mali_performance) {
+        max_anisotropy = 1.0f;
     }
 #endif
     default_anisotropy = static_cast<f32>(1U << tsc.max_anisotropy);
 #ifdef __ANDROID__
     if (device.IsArmMali() && Settings::values.mali_performance_profile.GetValue()) {
-        default_anisotropy = std::min(default_anisotropy, 2.0f);
+        default_anisotropy = 1.0f;
     }
 #endif
 
