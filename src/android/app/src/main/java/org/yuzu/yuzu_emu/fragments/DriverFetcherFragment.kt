@@ -51,7 +51,11 @@ class DriverFetcherFragment : Fragment() {
         get() = parseAdrenoModel()
 
     private val recommendedDriver: String
-        get() = driverMap.firstOrNull { adrenoModel in it.first }?.second ?: "Unsupported"
+        get() = if (gpuModel?.contains("Mali", ignoreCase = true) == true) {
+            "MaliSX2 (kernel kbase required)"
+        } else {
+            driverMap.firstOrNull { adrenoModel in it.first }?.second ?: "Unsupported"
+        }
 
     enum class SortMode {
         Default, PublishTime,
