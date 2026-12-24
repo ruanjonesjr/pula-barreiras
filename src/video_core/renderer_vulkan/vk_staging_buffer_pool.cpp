@@ -49,7 +49,10 @@ size_t GetStreamBufferSize(const Device& device) {
         // the regular staging-buffer cache rather than waiting on a busy region.
         if (device.IsArmMali() &&
             Settings::values.mali_performance_profile.GetValue()) {
-            return 32_MiB;
+            // A 48 MiB ring reduces fallback staging allocations during
+            // sustained vertex/index uploads while remaining far below the
+            // desktop-sized 256 MiB pool on unified-memory Android devices.
+            return 48_MiB;
         }
 #endif
         return MAX_STREAM_BUFFER_SIZE;
