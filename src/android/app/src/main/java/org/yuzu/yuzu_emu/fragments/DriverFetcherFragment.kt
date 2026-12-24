@@ -71,6 +71,7 @@ class DriverFetcherFragment : Fragment() {
         DriverRepo("KIMCHI Turnip", "K11MCH1/AdrenoToolsDrivers", 2, true, SortMode.PublishTime),
         DriverRepo("Weab-Chan Freedreno", "Weab-chan/freedreno_turnip-CI", 3),
         DriverRepo("Whitebelyash Turnip", "whitebelyash/freedreno_turnip-CI", sort=4, false, SortMode.PublishTime),
+        DriverRepo("MaliSX2 (Mali)", "bmdhacks/malisx2", sort=5, useTagName=true, sortMode=SortMode.PublishTime),
     )
 
     private val driverMap = listOf(
