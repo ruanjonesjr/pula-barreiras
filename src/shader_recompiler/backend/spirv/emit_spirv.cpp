@@ -133,7 +133,7 @@ void Traverse(EmitContext& ctx, IR::Program& program) {
     // Keep the shader intact, but bound the existing loop-safety counter more
     // tightly for unusually large fragment programs.
     const bool limit_long_fragment_loops =
-        program.stage == Stage::Fragment && instruction_count > 400;
+        program.stage == Stage::Fragment && instruction_count > 350;
 #else
     constexpr bool limit_long_fragment_loops = false;
 #endif
