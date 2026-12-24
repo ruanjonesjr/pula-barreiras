@@ -123,6 +123,19 @@ Id TypeId(const EmitContext& ctx, IR::Type type) {
 
 void Traverse(EmitContext& ctx, IR::Program& program) {
     IR::Block* current_block{};
+    size_t instruction_count{};
+    for (const IR::Block* block : program.blocks) {
+        instruction_count += static_cast<size_t>(std::distance(block->begin(), block->end()));
+    }
+#ifdef ANDROID
+    // Long fragment shaders can contain expensive guest loops on mobile GPUs.
+    // Keep the shader intact, but bound the existing loop-safety counter more
+    // tightly for unusually large fragment programs.
+    const bool limit_long_fragment_loops =
+        program.stage == Stage::Fragment && instruction_count > 400;
+#else
+    constexpr bool limit_long_fragment_loops = false;
+#endif
     for (const IR::AbstractSyntaxNode& node : program.syntax_list) {
         switch (node.type) {
         case IR::AbstractSyntaxNode::Type::Block: {
@@ -169,7 +182,7 @@ void Traverse(EmitContext& ctx, IR::Program& program) {
             if (!Settings::values.disable_shader_loop_safety_checks) {
                 const Id pointer_type{ctx.TypePointer(spv::StorageClass::Private, ctx.U32[1])};
                 const Id safety_counter{ctx.AddGlobalVariable(
-                    pointer_type, spv::StorageClass::Private, ctx.Const(0x2000u))};
+                    pointer_type, spv::StorageClass::Private,\n                    ctx.Const(limit_long_fragment_loops ? 0x100u : 0x2000u))};
                 if (ctx.profile.supported_spirv >= 0x00010400) {
                     ctx.interfaces.push_back(safety_counter);
                 }
