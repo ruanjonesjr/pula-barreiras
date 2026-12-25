@@ -1213,6 +1213,7 @@
 
     <!-- Resolutions -->
     <string name="resolution_quarter" translatable="false">0.25X (180p/270p)</string>
+    <string name="resolution_two_fifths" translatable="false">0.4X (288p/432p)</string>
     <string name="resolution_half" translatable="false">0.5X (360p/540p)</string>
     <string name="resolution_three_quarter" translatable="false">0.75X (540p/810p)</string>
     <string name="resolution_one" translatable="false">1X (720p/1080p)</string>
