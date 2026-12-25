@@ -28,7 +28,6 @@ const char* TranslateCategory(Settings::Category category);
 struct ResolutionScalingInfo {
     u32 up_scale{1};
     u32 down_shift{0};
-    u32 scale_denominator{1};
     f32 up_factor{1.0f};
     f32 down_factor{1.0f};
     bool active{};
@@ -38,14 +37,14 @@ struct ResolutionScalingInfo {
         if (value == 0) {
             return 0;
         }
-        return (std::max)((value * static_cast<s32>(up_scale)) / static_cast<s32>(scale_denominator), 1);
+        return (std::max)((value * static_cast<s32>(up_scale)) >> static_cast<s32>(down_shift), 1);
     }
 
     u32 ScaleUp(u32 value) const {
         if (value == 0U) {
             return 0U;
         }
-        return (std::max)((value * up_scale) / scale_denominator, 1U);
+        return (std::max)((value * up_scale) >> down_shift, 1U);
     }
 };
 
