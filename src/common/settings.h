@@ -273,7 +273,11 @@ struct Values {
                                             linkage, true, "use_speed_limit", Category::Core, Specialization::Paired, true, true};
 
     SwitchableSetting<u16, true> speed_limit{linkage,
+#ifdef __ANDROID__
+                                             67,
+#else
                                              100,
+#endif
                                              0,
                                              9999,
                                              "speed_limit",
@@ -759,7 +763,7 @@ struct Values {
         "mali_performance_profile", Category::RendererHacks};
 
     // Optional Mali-only workaround; disabled by default to preserve small UI/game geometry.
-    SwitchableSetting<bool> mali_skip_small_draws{linkage, false, "mali_skip_small_draws",
+    SwitchableSetting<bool> mali_skip_small_draws{linkage, true, "mali_skip_small_draws",
                                                    Category::RendererHacks};
 
     SwitchableSetting<GpuUnswizzleSize> gpu_unswizzle_texture_size{linkage,
