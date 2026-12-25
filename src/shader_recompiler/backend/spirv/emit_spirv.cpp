@@ -124,8 +124,19 @@ Id TypeId(const EmitContext& ctx, IR::Type type) {
 
 void Traverse(EmitContext& ctx, IR::Program& program) {
     IR::Block* current_block{};
-    // Preserve the original guest shader loop-safety limit on every platform.
+    size_t instruction_count{};
+    for (const IR::Block* block : program.blocks) {
+        instruction_count += static_cast<size_t>(std::distance(block->begin(), block->end()));
+    }
+#ifdef ANDROID
+    // Long fragment shaders can contain expensive guest loops on mobile GPUs.
+    // Keep the shader intact, but bound the existing loop-safety counter more
+    // tightly for unusually large fragment programs.
+    const bool limit_long_fragment_loops =
+        program.stage == Stage::Fragment && instruction_count > 350;
+#else
     constexpr bool limit_long_fragment_loops = false;
+#endif
     for (const IR::AbstractSyntaxNode& node : program.syntax_list) {
         switch (node.type) {
         case IR::AbstractSyntaxNode::Type::Block: {

@@ -310,10 +310,17 @@ const char* TranslateCategory(Category category) {
 
 void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info) {
     info.downscale = false;
+    info.scale_denominator = 1;
     switch (setup) {
     case ResolutionSetup::Res1_4X:
         info.up_scale = 1;
         info.down_shift = 2;
+        info.downscale = true;
+        break;
+    case ResolutionSetup::Res2_5X:
+        info.up_scale = 2;
+        info.down_shift = 0;
+        info.scale_denominator = 5;
         info.downscale = true;
         break;
     case ResolutionSetup::Res1_2X:
@@ -369,9 +376,12 @@ void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info)
     default:
         UNREACHABLE();
     }
-    info.up_factor = static_cast<f32>(info.up_scale) / (1U << info.down_shift);
-    info.down_factor = static_cast<f32>(1U << info.down_shift) / info.up_scale;
-    info.active = info.up_scale != 1 || info.down_shift != 0;
+    const u32 denominator = info.scale_denominator == 1 ? (1U << info.down_shift)
+                                                        : info.scale_denominator;
+    info.scale_denominator = denominator;
+    info.up_factor = static_cast<f32>(info.up_scale) / denominator;
+    info.down_factor = static_cast<f32>(denominator) / info.up_scale;
+    info.active = info.up_scale != 1 || denominator != 1;
 }
 
 void UpdateRescalingInfo() {

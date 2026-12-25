@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="mali_skip_small_draws">Ignorar desenhos muito pequenos (experimental)</string>
+    <string name="mali_skip_small_draws_description">Filtro experimental exclusivo para Mali que ignora chamadas com 6 vértices ou menos. Pode remover partículas, textos ou detalhes da interface. Desativado por padrão.</string>
+    <string name="resolution_two_fifths">0,4X (288p/432p)</string>
 
     <string name="notice_notification_channel_name">Notificações e erros</string>
     <string name="notice_notification_channel_description">Mostra notificações quando acontecer um erro.</string>
