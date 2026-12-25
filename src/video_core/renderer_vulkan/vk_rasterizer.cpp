@@ -365,14 +365,6 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
         const auto& draw_state = maxwell3d->draw_manager.draw_state;
         const u32 num_instances{instance_count};
         const DrawParams draw_params{MakeDrawParams(draw_state, num_instances, is_indexed)};
-        // Optional Mali workaround. This is deliberately opt-in: tiny draws can
-        // contain legitimate UI glyphs, particles, and other game geometry.
-        if (Settings::values.mali_performance_profile.GetValue() &&
-            Settings::values.mali_skip_small_draws.GetValue() &&
-            draw_params.num_vertices <= 6) {
-            return;
-        }
-
 
         const auto record_draw = [this](const DrawParams& params) {
             scheduler.Record([params](vk::CommandBuffer cmdbuf) {

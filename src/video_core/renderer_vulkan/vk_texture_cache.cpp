@@ -191,11 +191,7 @@ constexpr VkBorderColor ConvertBorderColor(const std::array<float, 4>& color) {
             .height = info.size.height >> samples_y,
             .depth = info.size.depth,
         },
-        // Mali Android path: keep 2D single-sample images at one mip level.
-        .mipLevels = (info.type == ImageType::e2D && info.num_samples == 1 &&
-                      Settings::values.mali_performance_profile.GetValue())
-                         ? 1u
-                         : static_cast<u32>(info.resources.levels),
+        .mipLevels = static_cast<u32>(info.resources.levels),
         .arrayLayers = static_cast<u32>(info.resources.layers),
         .samples = ConvertSampleCount(info.num_samples),
         .tiling = VK_IMAGE_TILING_OPTIMAL,
