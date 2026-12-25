@@ -790,6 +790,13 @@ abstract class SettingsItem(
                 )
             )
             put(
+                SwitchSetting(
+                    BooleanSetting.RENDERER_MALI_SKIP_SMALL_DRAWS,
+                    titleId = R.string.mali_skip_small_draws,
+                    descriptionId = R.string.mali_skip_small_draws_description
+                )
+            )
+            put(
                 SingleChoiceSetting(
                     IntSetting.FAST_GPU_TIME,
                     titleId = R.string.fast_gpu_time,

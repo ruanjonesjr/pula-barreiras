@@ -758,6 +758,10 @@ struct Values {
 #endif
         "mali_performance_profile", Category::RendererHacks};
 
+    // Optional Mali-only workaround; disabled by default to preserve small UI/game geometry.
+    SwitchableSetting<bool> mali_skip_small_draws{linkage, false, "mali_skip_small_draws",
+                                                   Category::RendererHacks};
+
     SwitchableSetting<GpuUnswizzleSize> gpu_unswizzle_texture_size{linkage,
                                                   GpuUnswizzleSize::Large,
                                                   "gpu_unswizzle_texture_size",
